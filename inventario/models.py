@@ -27,16 +27,22 @@ class Producto(models.Model):
         validators=[MinValueValidator(0)]
     )
     descuento = models.PositiveIntegerField(
-    default=0,
-    validators=[MaxValueValidator(100)]
+        default=0,
+        validators=[MaxValueValidator(100)]
     )
+    descuento_activo = models.BooleanField(default=False)
+    
     stock_actual = models.PositiveIntegerField(default=0)
     stock_minimo = models.PositiveIntegerField(default=0)
     imagen = models.ImageField(upload_to="productos/", blank=True)
     activo = models.BooleanField(default=True)
     @property
     def precio_final(self):
+        if not self.descuento_activo:
+            return self.precio
+
         rebaja = self.precio * self.descuento / 100
+
         return (self.precio - rebaja).quantize(
             Decimal("1"),
             rounding=ROUND_HALF_UP

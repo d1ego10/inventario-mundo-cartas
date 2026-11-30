@@ -31,6 +31,7 @@ class ProductoForm(forms.ModelForm):
             "categoria",
             "unidad_venta",
             "precio",
+            "descuento_activo",
             "descuento",
             "stock_minimo",
             "imagen",
@@ -41,6 +42,16 @@ class ProductoForm(forms.ModelForm):
             "unidad_venta": "Unidad de venta",
             "stock_minimo": "Stock mínimo",
             "imagen": "Imagen (opcional)",
+            "descuento_activo": "Activar descuento",
+            "descuento": "Descuento (%)",
+        }
+        widgets = {
+            "descuento": forms.NumberInput(attrs={
+                "class": "form-control",
+                "min": 0,
+                "max": 100,
+                "step": 1,
+            }),
         }
 #para nuev form
 class ProductoEditarForm(forms.ModelForm):
@@ -53,13 +64,24 @@ class ProductoEditarForm(forms.ModelForm):
             "categoria",
             "unidad_venta",
             "precio",
+            "descuento_activo",
             "descuento",
             "stock_minimo",
             "imagen",
         ]
         labels = {
+            "descuento_activo": "Activar descuento",
             "descuento": "Descuento (%)",
         }
+        widgets = {
+            "descuento": forms.NumberInput(attrs={
+                "class": "form-control",
+                "min": 0,
+                "max": 100,
+                "step": 1,
+            }),
+        }
+
 
 class MovimientoForm(forms.ModelForm):
     class Meta:
