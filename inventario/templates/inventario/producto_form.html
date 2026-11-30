@@ -1,28 +1,99 @@
 {% extends "inventario/base.html" %}
+{% load static %}
+{% block title %}Producto - Mundo Cartas{% endblock %}
 
-{% block title %}Producto{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'inventario/css/productos.css' %}">
+{% endblock %}
 
 {% block content %}
-<div class="col-md-6 mx-auto">
+
+<div class="producto-contenedor">
 
     {% if editando %}
-        <h2 class="mb-3">Editar producto</h2>
+        <h2 class="mb-4">Editar producto</h2>
     {% else %}
-        <h2 class="mb-3">Nuevo producto</h2>
+        <h2 class="mb-4">Nuevo producto</h2>
     {% endif %}
 
-    <form method="post" enctype="multipart/form-data">
+    <form method="post" enctype="multipart/form-data" class="producto-form">
         {% csrf_token %}
-        {{ form.as_p }}
 
-        <button type="submit" class="btn btn-primary">
-            Guardar
-        </button>
+        {{ form.non_field_errors }}
 
-        <a href="{% url 'inventario:productos' %}"
-           class="btn btn-secondary">
-            Cancelar
-        </a>
+        <div class="row g-4">
+
+            <!-- DATOS DEL PRODUCTO -->
+            <div class="col-lg-7">
+                <div class="card h-100">
+                    <div class="card-body p-4">
+
+                        <h5 class="mb-4">Datos del producto</h5>
+
+                        <div class="row g-3">
+                            {% for campo in form %}
+                                {% if campo.name != "imagen" %}
+
+                                <div class="{% if campo.name == 'nombre' %}col-12{% else %}col-md-6{% endif %}">
+                                    <label class="form-label" for="{{ campo.id_for_label }}">
+                                        {{ campo.label }}
+                                    </label>
+
+                                    {{ campo }}
+                                    {{ campo.errors }}
+                                </div>
+
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="card h-100">
+                    <div class="card-body p-4">
+
+                        <h5 class="mb-3">Imagen del producto</h5>
+
+                        <div class="producto-imagen-box mb-3">
+
+                            {% if editando and form.instance.imagen %}
+                                <img src="{{ form.instance.imagen.url }}"
+                                    alt="Imagen del producto"
+                                    class="producto-imagen">
+                            {% else %}
+                                <span class="text-muted">
+                                    Sin imagen
+                                </span>
+                            {% endif %}
+
+                        </div>
+
+                        <label class="form-label">
+                            {{ form.imagen.label }}
+                        </label>
+
+                        {{ form.imagen }}
+                        {{ form.imagen.errors }}
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-dark">
+                Guardar
+            </button>
+
+            <a href="{% url 'inventario:productos' %}"
+                class="btn btn-outline-secondary">
+                Cancelar
+            </a>
+        </div>
+
     </form>
 
 </div>

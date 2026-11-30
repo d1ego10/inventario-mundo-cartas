@@ -10,7 +10,5 @@ db.sqlite3
 #rchivos compilados de pytrhton
 __pycache__/
 *.pyc
-
-
-# Imagenes subidas de productos
-/productos/
+# Ignorar archivos multimedia
+/media/
