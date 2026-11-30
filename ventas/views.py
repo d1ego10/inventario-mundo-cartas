@@ -166,9 +166,13 @@ def confirmar_venta(request):
                     venta=venta,
                     producto=producto,
                     cantidad=cantidad,
+                    precio_original=producto.precio,
+                    descuento_aplicado=(
+                        producto.descuento if producto.descuento_activo else 0
+                    ),
                     precio_unitario=producto.precio_final,
                     subtotal=subtotal,
-                )
+                )   
 
                 MovimientoInventario.objects.create(
                     producto=producto,

@@ -43,6 +43,8 @@
             <th>Producto</th>
             <th>SKU</th>
             <th>Cantidad</th>
+            <th>Precio original</th>
+            <th>Descuento</th>
             <th>Precio unitario</th>
             <th>Subtotal</th>
         </tr>
@@ -54,6 +56,23 @@
             <td>{{ detalle.producto.nombre }}</td>
             <td>{{ detalle.producto.sku }}</td>
             <td>{{ detalle.cantidad }}</td>
+
+            <td>
+                {% if detalle.precio_original != None %}
+                    ${{ detalle.precio_original }}
+                {% else %}
+                    Sin registro
+                {% endif %}
+            </td>
+
+            <td>
+                {% if detalle.descuento_aplicado != None %}
+                    {{ detalle.descuento_aplicado }}%
+                {% else %}
+                    Sin registro
+                {% endif %}
+            </td>
+
             <td>${{ detalle.precio_unitario }}</td>
             <td>${{ detalle.subtotal }}</td>
         </tr>

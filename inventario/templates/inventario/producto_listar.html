@@ -61,6 +61,20 @@
             Filtrar
         </button>
     </div>
+    <div class="col-12">
+        <div class="form-check">
+            <input class="form-check-input"
+                type="checkbox"
+                name="descuento"
+                value="si"
+                id="filtroDescuento"
+                {% if descuento_seleccionado == "si" %}checked{% endif %}>
+
+            <label class="form-check-label" for="filtroDescuento">
+                Solo productos con descuento
+            </label>
+        </div>
+    </div>
 </form>
 
 <table class="table table-bordered">

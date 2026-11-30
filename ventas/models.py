@@ -41,6 +41,17 @@ class DetalleVenta(models.Model):
         max_digits=12,
         decimal_places=0
     )
+    precio_original = models.DecimalField(
+        max_digits=12,
+        decimal_places=0,
+        null=True,
+        blank=True
+    )
+
+    descuento_aplicado = models.PositiveIntegerField(
+        null=True,
+        blank=True
+    )
 
     def __str__(self):
         return f"{self.producto.nombre} - {self.cantidad}"

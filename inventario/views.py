@@ -265,6 +265,7 @@ def listar_productos(request):
     buscar = request.GET.get("buscar", "").strip()
     categoria = request.GET.get("categoria", "")
     estado = request.GET.get("estado", "")
+    descuento = request.GET.get("descuento", "")
 
     if buscar:
         productos = productos.filter(
@@ -293,6 +294,11 @@ def listar_productos(request):
             activo=True,
             stock_actual__gt=F("stock_minimo")
         )
+    if descuento == "si":
+        productos = productos.filter(
+            descuento_activo=True,
+            descuento__gt=0
+        )
 
     return render(request, "inventario/producto_listar.html", {
         "productos": productos.order_by("nombre"),
@@ -301,6 +307,7 @@ def listar_productos(request):
         "buscar": buscar,
         "categoria_seleccionada": categoria_id,
         "estado_seleccionado": estado,
+        "descuento_seleccionado": descuento,
     })
     
 @login_required
