@@ -35,7 +35,16 @@
                         </p>
 
                         <p class="mb-1">
-                            Precio: ${{ producto.precio }}
+                            {% if producto.descuento_activo and producto.descuento > 0 %}
+                                <del class="text-muted">${{ producto.precio }}</del>
+                                <span class="badge bg-dark">
+                                    -{{ producto.descuento }}%
+                                </span>
+                                <br>
+                                <strong>Precio: ${{ producto.precio_final }}</strong>
+                            {% else %}
+                                Precio: ${{ producto.precio }}
+                            {% endif %}
                         </p>
 
                         <p>
@@ -89,7 +98,17 @@
                     <strong>{{ item.producto.nombre }}</strong>
 
                     <p class="mb-1">
-                        ${{ item.producto.precio }} c/u
+                        {% if item.producto.descuento_activo and item.producto.descuento > 0 %}
+                            <del class="text-muted">
+                                ${{ item.producto.precio }}
+                            </del>
+                            <span class="badge bg-dark">
+                                -{{ item.producto.descuento }}%
+                            </span>
+                            <br>
+                        {% endif %}
+
+                        <strong>${{ item.producto.precio_final }} c/u</strong>
                     </p>
 
                     <form method="post"

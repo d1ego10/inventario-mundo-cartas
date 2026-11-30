@@ -38,7 +38,7 @@ def nueva_venta(request):
         pk__in=carrito.keys()
     ):
         cantidad = carrito[str(producto.id)]
-        subtotal = producto.precio * cantidad
+        subtotal = producto.precio_final * cantidad
 
         items.append({
             "producto": producto,
@@ -160,13 +160,13 @@ def confirmar_venta(request):
 
                 producto.refresh_from_db()
 
-                subtotal = producto.precio * cantidad
+                subtotal = producto.precio_final * cantidad
 
                 DetalleVenta.objects.create(
                     venta=venta,
                     producto=producto,
                     cantidad=cantidad,
-                    precio_unitario=producto.precio,
+                    precio_unitario=producto.precio_final,
                     subtotal=subtotal,
                 )
 

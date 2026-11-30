@@ -85,8 +85,19 @@
             <td><a href="{% url 'inventario:producto_detalle' producto.id %}">{{ producto.nombre }}</a></td>
             <td>{{ producto.sku }}</td>
             <td>{{ producto.categoria.nombre }}</td>
-            <td>${{ producto.precio }}</td>
-            <td>{{ producto.stock_actual }}</td>
+            <td>
+                {% if producto.descuento_activo and producto.descuento > 0 %}
+                    <del class="text-muted">${{ producto.precio }}</del>
+                    <br>
+                    <strong>${{ producto.precio_final }}</strong>
+                    <span class="badge bg-dark">
+                        -{{ producto.descuento }}%
+                    </span>
+                {% else %}
+                    ${{ producto.precio }}
+                {% endif %}
+            </td>
+                        <td>{{ producto.stock_actual }}</td>
 
             <td>
                 {% if not producto.activo %}

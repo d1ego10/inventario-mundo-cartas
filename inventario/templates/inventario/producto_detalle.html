@@ -24,7 +24,24 @@
                     <p><strong>Variante:</strong> {{ producto.variante }}</p>
                     <p><strong>Categoría:</strong> {{ producto.categoria.nombre }}</p>
                     <p><strong>Unidad de venta:</strong> {{ producto.unidad_venta }}</p>
-                    <p><strong>Precio:</strong> ${{ producto.precio }}</p>
+                    {% if producto.descuento_activo and producto.descuento > 0 %}
+                        <p>
+                            <strong>Precio original:</strong>
+                            <del class="text-muted">${{ producto.precio }}</del>
+                        </p>
+
+                        <p>
+                            <strong>Descuento:</strong>
+                            {{ producto.descuento }}%
+                        </p>
+
+                        <p>
+                            <strong>Precio final:</strong>
+                            <strong>${{ producto.precio_final }}</strong>
+                        </p>
+                    {% else %}
+                        <p><strong>Precio:</strong> ${{ producto.precio }}</p>
+                    {% endif %}
                     <p><strong>Stock actual:</strong> {{ producto.stock_actual }}</p>
                     <p><strong>Stock mínimo:</strong> {{ producto.stock_minimo }}</p>
 
