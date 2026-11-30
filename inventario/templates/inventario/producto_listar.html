@@ -145,7 +145,16 @@
                     </button>
                 </form>
                 {% else %}
-                    -
+                        <form method="post"
+                            action="{% url 'inventario:producto_reactivar' producto.id %}">
+                            {% csrf_token %}
+
+                            <button type="submit"
+                                    class="btn btn-sm btn-outline-success"
+                                    onclick="return confirm('¿Reactivar este producto?')">
+                                Reactivar
+                            </button>
+                        </form>
                 {% endif %}
             </td>
             {% endif %}

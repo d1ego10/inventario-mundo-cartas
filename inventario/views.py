@@ -99,7 +99,7 @@ def editar_categoria(request, pk):
 
 @login_required
 def detalle_producto(request, pk):
-    es_admin = Perfil.objects.filter(
+    es_admin = request.user.is_superuser or Perfil.objects.filter(
         user=request.user,
         rol__nombre="Administrador"
     ).exists()
@@ -111,13 +111,17 @@ def detalle_producto(request, pk):
 
     producto = get_object_or_404(productos, pk=pk)
 
-    movimientos = producto.movimientos.select_related(
-        "usuario"
-    ).order_by("-fecha", "-id")
+    movimientos = []
+
+    if es_admin:
+        movimientos = producto.movimientos.select_related(
+            "usuario"
+        ).order_by("-fecha", "-id")
 
     return render(request, "inventario/producto_detalle.html", {
         "producto": producto,
         "movimientos": movimientos,
+        "es_admin": es_admin,
     })
 
 
@@ -391,6 +395,18 @@ def exportar_excel(request):
     )
 
     return respuesta
+
+@login_required
+@require_POST
+def reactivar_producto(request, pk):
+    verificar_admin(request)
+
+    producto = get_object_or_404(Producto, pk=pk, activo=False)
+
+    producto.activo = True
+    producto.save(update_fields=["activo"])
+
+    return redirect("inventario:productos")
 
 
 

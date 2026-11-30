@@ -85,6 +85,7 @@
         </div>
 
     </div>
+    {% if es_admin %}
     <div class="card mb-4">
         <div class="card-body p-4">
 
@@ -127,6 +128,7 @@
 
         </div>
     </div>
+    {% endif %}
 
     <a href="{% url 'inventario:productos' %}"
        class="btn btn-outline-secondary">
