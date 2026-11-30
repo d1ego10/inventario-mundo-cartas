@@ -30,7 +30,13 @@
         <tr>
             <td>{{ movimiento.fecha|date:"d/m/Y H:i" }}</td>
             <td>{{ movimiento.producto.nombre }}</td>
-            <td>{{ movimiento.get_tipo_display }}</td>
+            <td>
+                {% if movimiento.tipo == "ENTRADA" %}
+                    <span class="badge bg-success">Entrada</span>
+                {% else %}
+                    <span class="badge bg-danger">Salida</span>
+                {% endif %}
+            </td>
             <td>{{ movimiento.cantidad }}</td>
             <td>{{ movimiento.motivo }}</td>
             <td>{{ movimiento.stock_resultante }}</td>
