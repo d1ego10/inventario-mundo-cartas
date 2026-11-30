@@ -357,11 +357,14 @@ def exportar_excel(request):
 
     hoja.append([
         "ID", "Producto", "Variante", "SKU",
-        "Categoría", "Unidad", "Precio",
+        "Categoría", "Unidad", "Precio original",
+        "Descuento (%)", "Precio final",
         "Stock actual", "Stock mínimo"
     ])
 
     for producto in productos:
+        descuento = producto.descuento if producto.descuento_activo else 0
+
         hoja.append([
             producto.id,
             producto.nombre,
@@ -370,6 +373,8 @@ def exportar_excel(request):
             producto.categoria.nombre,
             producto.unidad_venta,
             producto.precio,
+            descuento,
+            producto.precio_final,
             producto.stock_actual,
             producto.stock_minimo,
         ])
@@ -424,10 +429,13 @@ def exportar_pdf(request):
 
     datos = [[
         "Producto", "Variante", "SKU", "Categoría",
-        "Unidad", "Precio", "Stock", "Mínimo"
+        "Unidad", "Precio original", "Descuento",
+        "Precio final", "Stock", "Mínimo"
     ]]
 
     for producto in productos:
+        descuento = producto.descuento if producto.descuento_activo else 0
+
         datos.append([
             Paragraph(escape(producto.nombre), estilos["Normal"]),
             Paragraph(escape(producto.variante), estilos["Normal"]),
@@ -435,13 +443,15 @@ def exportar_pdf(request):
             Paragraph(escape(producto.categoria.nombre), estilos["Normal"]),
             producto.unidad_venta,
             f"${producto.precio}",
+            f"{descuento}%",
+            f"${producto.precio_final}",
             str(producto.stock_actual),
             str(producto.stock_minimo),
         ])
 
     tabla = Table(
         datos,
-        colWidths=[165, 85, 100, 110, 65, 80, 50, 50],
+        colWidths=[140, 60, 80, 90, 50, 78, 65, 78, 50, 50],
         repeatRows=1
     )
 
@@ -449,6 +459,7 @@ def exportar_pdf(request):
         ("BACKGROUND", (0, 0), (-1, 0), colors.lightgrey),
         ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
     ]))
 
     contenido.append(tabla)
