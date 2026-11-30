@@ -31,6 +31,7 @@ class ProductoForm(forms.ModelForm):
             "categoria",
             "unidad_venta",
             "precio",
+            "descuento",
             "stock_minimo",
             "imagen",
         ]
@@ -52,9 +53,13 @@ class ProductoEditarForm(forms.ModelForm):
             "categoria",
             "unidad_venta",
             "precio",
+            "descuento",
             "stock_minimo",
             "imagen",
         ]
+        labels = {
+            "descuento": "Descuento (%)",
+        }
 
 class MovimientoForm(forms.ModelForm):
     class Meta:

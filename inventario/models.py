@@ -1,6 +1,8 @@
 from django.db import models
 from django.conf import settings
-from django.core.validators import MinValueValidator
+from django.core.validators import MinValueValidator, MaxValueValidator
+
+from decimal import Decimal, ROUND_HALF_UP
 # Create your models here.
 class Categoria(models.Model):
     nombre = models.CharField(max_length=100, unique=True)
@@ -24,10 +26,21 @@ class Producto(models.Model):
         decimal_places=0,
         validators=[MinValueValidator(0)]
     )
+    descuento = models.PositiveIntegerField(
+    default=0,
+    validators=[MaxValueValidator(100)]
+    )
     stock_actual = models.PositiveIntegerField(default=0)
     stock_minimo = models.PositiveIntegerField(default=0)
     imagen = models.ImageField(upload_to="productos/", blank=True)
     activo = models.BooleanField(default=True)
+    @property
+    def precio_final(self):
+        rebaja = self.precio * self.descuento / 100
+        return (self.precio - rebaja).quantize(
+            Decimal("1"),
+            rounding=ROUND_HALF_UP
+        )
 
     def __str__(self):
         return f"{self.nombre} - {self.sku}"
