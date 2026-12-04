@@ -7,8 +7,11 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import F
 
+from django.contrib.auth import get_user_model
+
 from usuarios.permisos import es_administrador, puede_vender
 from inventario.models import Producto, MovimientoInventario
+from inventario.listados import paginar, filtrar_por_fechas
 from .models import Venta, DetalleVenta
 
 # Create your views here.
@@ -216,10 +219,40 @@ def historial_ventas(request):
     if not es_admin:
         ventas = ventas.filter(vendedor=request.user)
 
-    ventas = ventas.order_by("-fecha", "-id")
+    estado = request.GET.get("estado", "")
+    vendedor = request.GET.get("vendedor", "")
+
+    if estado == "registrada":
+        ventas = ventas.filter(anulada=False)
+    elif estado == "anulada":
+        ventas = ventas.filter(anulada=True)
+
+    vendedor_id = int(vendedor) if vendedor.isdigit() else None
+
+    if es_admin and vendedor_id:
+        ventas = ventas.filter(vendedor_id=vendedor_id)
+
+    ventas, desde, hasta = filtrar_por_fechas(request, ventas)
+
+    pagina, parametros = paginar(request, ventas.order_by("-fecha", "-id"))
+
+    vendedores = []
+
+    if es_admin:
+        vendedores = get_user_model().objects.filter(
+            venta__isnull=False
+        ).distinct().order_by("username")
 
     return render(request, "ventas/historial.html", {
-        "ventas": ventas,
+        "ventas": pagina,
+        "pagina": pagina,
+        "parametros": parametros,
+        "es_admin": es_admin,
+        "vendedores": vendedores,
+        "estado_seleccionado": estado,
+        "vendedor_seleccionado": vendedor_id,
+        "desde": desde,
+        "hasta": hasta,
     })
 
 

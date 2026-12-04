@@ -11,6 +11,29 @@
     </a>
 </div>
 
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-5">
+        <input type="text"
+               name="buscar"
+               class="form-control"
+               placeholder="Buscar por nombre o RUT"
+               value="{{ buscar }}">
+    </div>
+
+    <div class="col-md-3">
+        <select name="estado" class="form-select">
+            <option value="">Todos los estados</option>
+            <option value="activo" {% if estado_seleccionado == "activo" %}selected{% endif %}>Activos</option>
+            <option value="inactivo" {% if estado_seleccionado == "inactivo" %}selected{% endif %}>Inactivos</option>
+        </select>
+    </div>
+
+    <div class="col-md-3 d-flex gap-1">
+        <button type="submit" class="btn btn-secondary w-100">Filtrar</button>
+        <a href="{% url 'inventario:proveedores' %}" class="btn btn-outline-secondary">Limpiar</a>
+    </div>
+</form>
+
 <table class="table table-bordered">
     <thead>
         <tr>
@@ -50,4 +73,6 @@
         {% endfor %}
     </tbody>
 </table>
+
+{% include "inventario/_paginacion.html" %}
 {% endblock %}

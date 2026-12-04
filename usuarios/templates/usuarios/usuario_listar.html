@@ -17,6 +17,41 @@
     </a>
 </div>
 
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4">
+        <input type="text"
+               name="buscar"
+               class="form-control"
+               placeholder="Buscar por usuario o nombre"
+               value="{{ buscar }}">
+    </div>
+
+    <div class="col-md-3">
+        <select name="rol" class="form-select">
+            <option value="">Todos los roles</option>
+            {% for rol in roles %}
+            <option value="{{ rol.id }}"
+                {% if rol_seleccionado == rol.id %}selected{% endif %}>
+                {{ rol.nombre }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <select name="estado" class="form-select">
+            <option value="">Todos</option>
+            <option value="activo" {% if estado_seleccionado == "activo" %}selected{% endif %}>Activos</option>
+            <option value="inactivo" {% if estado_seleccionado == "inactivo" %}selected{% endif %}>Inactivos</option>
+        </select>
+    </div>
+
+    <div class="col-md-3 d-flex gap-1">
+        <button type="submit" class="btn btn-secondary w-100">Filtrar</button>
+        <a href="{% url 'usuarios:listar' %}" class="btn btn-outline-secondary">Limpiar</a>
+    </div>
+</form>
+
 <div class="card border-0 shadow-sm">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -55,4 +90,6 @@
         </table>
     </div>
 </div>
+
+{% include "inventario/_paginacion.html" %}
 {% endblock %}

@@ -53,13 +53,27 @@
                 {% if estado_seleccionado == "agotado" %}selected{% endif %}>
                 Agotado
             </option>
+            {% if es_admin %}
+            <option value="activo"
+                {% if estado_seleccionado == "activo" %}selected{% endif %}>
+                Activos
+            </option>
+            <option value="inactivo"
+                {% if estado_seleccionado == "inactivo" %}selected{% endif %}>
+                Desactivados
+            </option>
+            {% endif %}
         </select>
     </div>
 
-    <div class="col-md-2">
+    <div class="col-md-2 d-flex gap-1">
         <button type="submit" class="btn btn-secondary w-100">
             Filtrar
         </button>
+        <a href="{% url 'inventario:productos' %}"
+           class="btn btn-outline-secondary">
+            Limpiar
+        </a>
     </div>
     <div class="col-12">
         <div class="form-check">
@@ -167,4 +181,6 @@
         {% endfor %}
     </tbody>
 </table>
+
+{% include "inventario/_paginacion.html" %}
 {% endblock %}

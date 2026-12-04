@@ -7,6 +7,7 @@ from django.db.models import Q, F
 from django.views.decorators.http import require_POST
 
 from usuarios.permisos import es_administrador
+from .listados import paginar, filtrar_por_fechas
 from .models import Categoria, Producto, MovimientoInventario, Proveedor
 from .forms import (
     CategoriaForm,
@@ -39,10 +40,20 @@ def verificar_admin(request):
 def listar_categorias(request):
     verificar_admin(request)
 
-    categorias = Categoria.objects.all().order_by("nombre")
+    categorias = Categoria.objects.all()
+
+    buscar = request.GET.get("buscar", "").strip()
+
+    if buscar:
+        categorias = categorias.filter(nombre__icontains=buscar)
+
+    pagina, parametros = paginar(request, categorias.order_by("nombre"))
 
     return render(request, "inventario/categoria_listar.html", {
-        "categorias": categorias
+        "categorias": pagina,
+        "pagina": pagina,
+        "parametros": parametros,
+        "buscar": buscar,
     })
 
 
@@ -232,10 +243,43 @@ def listar_movimientos(request):
 
     movimientos = MovimientoInventario.objects.select_related(
         "producto", "usuario", "proveedor"
-    ).order_by("-fecha", "-id")
+    )
+
+    buscar = request.GET.get("buscar", "").strip()
+    tipo = request.GET.get("tipo", "")
+    proveedor = request.GET.get("proveedor", "")
+
+    if buscar:
+        movimientos = movimientos.filter(
+            Q(producto__nombre__icontains=buscar) |
+            Q(producto__sku__icontains=buscar)
+        )
+
+    if tipo in ("ENTRADA", "SALIDA"):
+        movimientos = movimientos.filter(tipo=tipo)
+
+    proveedor_id = int(proveedor) if proveedor.isdigit() else None
+
+    if proveedor_id:
+        movimientos = movimientos.filter(proveedor_id=proveedor_id)
+
+    movimientos, desde, hasta = filtrar_por_fechas(request, movimientos)
+
+    pagina, parametros = paginar(
+        request,
+        movimientos.order_by("-fecha", "-id")
+    )
 
     return render(request, "inventario/movimiento_listar.html", {
-        "movimientos": movimientos
+        "movimientos": pagina,
+        "pagina": pagina,
+        "parametros": parametros,
+        "proveedores": Proveedor.objects.all().order_by("nombre"),
+        "buscar": buscar,
+        "tipo_seleccionado": tipo,
+        "proveedor_seleccionado": proveedor_id,
+        "desde": desde,
+        "hasta": hasta,
     })
     
 @login_required
@@ -279,14 +323,23 @@ def listar_productos(request):
             activo=True,
             stock_actual__gt=F("stock_minimo")
         )
+    elif estado == "activo" and es_admin:
+        productos = productos.filter(activo=True)
+    elif estado == "inactivo" and es_admin:
+        productos = productos.filter(activo=False)
+
     if descuento == "si":
         productos = productos.filter(
             descuento_activo=True,
             descuento__gt=0
         )
 
+    pagina, parametros = paginar(request, productos.order_by("nombre"))
+
     return render(request, "inventario/producto_listar.html", {
-        "productos": productos.order_by("nombre"),
+        "productos": pagina,
+        "pagina": pagina,
+        "parametros": parametros,
         "categorias": Categoria.objects.all().order_by("nombre"),
         "es_admin": es_admin,
         "buscar": buscar,
@@ -318,10 +371,30 @@ def reactivar_producto(request, pk):
 def listar_proveedores(request):
     verificar_admin(request)
 
-    proveedores = Proveedor.objects.all().order_by("nombre")
+    proveedores = Proveedor.objects.all()
+
+    buscar = request.GET.get("buscar", "").strip()
+    estado = request.GET.get("estado", "")
+
+    if buscar:
+        proveedores = proveedores.filter(
+            Q(nombre__icontains=buscar) |
+            Q(rut__icontains=buscar)
+        )
+
+    if estado == "activo":
+        proveedores = proveedores.filter(activo=True)
+    elif estado == "inactivo":
+        proveedores = proveedores.filter(activo=False)
+
+    pagina, parametros = paginar(request, proveedores.order_by("nombre"))
 
     return render(request, "inventario/proveedor_listar.html", {
-        "proveedores": proveedores
+        "proveedores": pagina,
+        "pagina": pagina,
+        "parametros": parametros,
+        "buscar": buscar,
+        "estado_seleccionado": estado,
     })
 
 

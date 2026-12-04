@@ -11,6 +11,21 @@
     </a>
 </div>
 
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-6">
+        <input type="text"
+               name="buscar"
+               class="form-control"
+               placeholder="Buscar por nombre"
+               value="{{ buscar }}">
+    </div>
+
+    <div class="col-md-3 d-flex gap-1">
+        <button type="submit" class="btn btn-secondary w-100">Buscar</button>
+        <a href="{% url 'inventario:categorias' %}" class="btn btn-outline-secondary">Limpiar</a>
+    </div>
+</form>
+
 <table class="table table-bordered">
     <thead>
         <tr>
@@ -38,4 +53,6 @@
         {% endfor %}
     </tbody>
 </table>
+
+{% include "inventario/_paginacion.html" %}
 {% endblock %}

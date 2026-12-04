@@ -5,7 +5,9 @@ from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
-from .models import Perfil
+from django.db.models import Q
+from inventario.listados import paginar
+from .models import Perfil, Rol
 from .permisos import es_administrador
 from django.db import transaction
 from .forms import CrearUsuarioForm
@@ -46,13 +48,43 @@ def listar_usuarios(request):
         get_user_model().objects
         .filter(is_superuser=False)
         .select_related("perfil__rol")
-        .order_by("username")
     )
+
+    buscar = request.GET.get("buscar", "").strip()
+    rol = request.GET.get("rol", "")
+    estado = request.GET.get("estado", "")
+
+    if buscar:
+        usuarios = usuarios.filter(
+            Q(username__icontains=buscar) |
+            Q(first_name__icontains=buscar) |
+            Q(last_name__icontains=buscar)
+        )
+
+    rol_id = int(rol) if rol.isdigit() else None
+
+    if rol_id:
+        usuarios = usuarios.filter(perfil__rol_id=rol_id)
+
+    if estado == "activo":
+        usuarios = usuarios.filter(is_active=True)
+    elif estado == "inactivo":
+        usuarios = usuarios.filter(is_active=False)
+
+    pagina, parametros = paginar(request, usuarios.order_by("username"))
 
     return render(
         request,
         "usuarios/usuario_listar.html",
-        {"usuarios": usuarios},
+        {
+            "usuarios": pagina,
+            "pagina": pagina,
+            "parametros": parametros,
+            "roles": Rol.objects.all().order_by("nombre"),
+            "buscar": buscar,
+            "rol_seleccionado": rol_id,
+            "estado_seleccionado": estado,
+        },
     )
     
 @login_required

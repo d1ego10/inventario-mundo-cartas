@@ -12,6 +12,60 @@
     </a>
 </div>
 
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3">
+        <input type="text"
+               name="buscar"
+               class="form-control"
+               placeholder="Producto o SKU"
+               value="{{ buscar }}">
+    </div>
+
+    <div class="col-md-2">
+        <select name="tipo" class="form-select">
+            <option value="">Todos los tipos</option>
+            <option value="ENTRADA" {% if tipo_seleccionado == "ENTRADA" %}selected{% endif %}>Entradas</option>
+            <option value="SALIDA" {% if tipo_seleccionado == "SALIDA" %}selected{% endif %}>Salidas</option>
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <select name="proveedor" class="form-select">
+            <option value="">Todos los proveedores</option>
+            {% for proveedor in proveedores %}
+            <option value="{{ proveedor.id }}"
+                {% if proveedor_seleccionado == proveedor.id %}selected{% endif %}>
+                {{ proveedor.nombre }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <input type="date"
+               name="desde"
+               class="form-control"
+               title="Desde"
+               value="{{ desde|date:'Y-m-d' }}">
+    </div>
+
+    <div class="col-md-2">
+        <input type="date"
+               name="hasta"
+               class="form-control"
+               title="Hasta"
+               value="{{ hasta|date:'Y-m-d' }}">
+    </div>
+
+    <div class="col-md-1 d-flex gap-1">
+        <button type="submit" class="btn btn-secondary w-100">Filtrar</button>
+    </div>
+
+    <div class="col-12">
+        <a href="{% url 'inventario:movimientos' %}" class="small">Limpiar filtros</a>
+    </div>
+</form>
+
 <table class="table table-bordered">
     <thead>
         <tr>
@@ -53,4 +107,6 @@
         {% endfor %}
     </tbody>
 </table>
+
+{% include "inventario/_paginacion.html" %}
 {% endblock %}
