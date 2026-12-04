@@ -15,7 +15,14 @@ class Categoria(models.Model):
 class Producto(models.Model):
     nombre = models.CharField(max_length=150)
     variante = models.CharField(max_length=100, blank=True)
+    descripcion = models.TextField(blank=True)
     sku = models.CharField(max_length=50, unique=True)
+    codigo_barras = models.CharField(
+        max_length=50,
+        unique=True,
+        null=True,
+        blank=True
+    )
     categoria = models.ForeignKey(
         Categoria,
         on_delete=models.PROTECT

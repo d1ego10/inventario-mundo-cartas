@@ -13,6 +13,21 @@ class CategoriaForm(forms.ModelForm):
             }),
         }
 
+def limpiar_codigo_barras(codigo):
+    """Quita espacios y deja vacío como None (así no choca con unique)."""
+    codigo = (codigo or "").strip()
+
+    if not codigo:
+        return None
+
+    if " " in codigo:
+        raise forms.ValidationError(
+            "El código de barras no puede tener espacios."
+        )
+
+    return codigo
+
+
 class ProductoForm(forms.ModelForm):
     stock_inicial = forms.IntegerField(
         min_value=0,
@@ -25,7 +40,9 @@ class ProductoForm(forms.ModelForm):
         fields = [
             "nombre",
             "variante",
+            "descripcion",
             "sku",
+            "codigo_barras",
             "categoria",
             "unidad_venta",
             "precio",
@@ -36,7 +53,9 @@ class ProductoForm(forms.ModelForm):
         ]
         labels = {
             "variante": "Variante o edición",
+            "descripcion": "Descripción (opcional)",
             "sku": "Código SKU",
+            "codigo_barras": "Código de barras (opcional)",
             "unidad_venta": "Unidad de venta",
             "stock_minimo": "Stock mínimo",
             "imagen": "Imagen (opcional)",
@@ -44,6 +63,11 @@ class ProductoForm(forms.ModelForm):
             "descuento": "Descuento (%)",
         }
         widgets = {
+            "descripcion": forms.Textarea(attrs={"rows": 4}),
+            "codigo_barras": forms.TextInput(attrs={
+                "placeholder": "Escanea o escribe el código",
+                "autocomplete": "off",
+            }),
             "descuento": forms.NumberInput(attrs={
                 "class": "form-control",
                 "min": 0,
@@ -51,6 +75,15 @@ class ProductoForm(forms.ModelForm):
                 "step": 1,
             }),
         }
+
+        error_messages = {
+            "codigo_barras": {
+                "unique": "Ya hay otro producto con este código de barras.",
+            },
+        }
+
+    def clean_codigo_barras(self):
+        return limpiar_codigo_barras(self.cleaned_data.get("codigo_barras"))
 #para nuev form
 class ProductoEditarForm(forms.ModelForm):
     class Meta:
@@ -58,7 +91,9 @@ class ProductoEditarForm(forms.ModelForm):
         fields = [
             "nombre",
             "variante",
+            "descripcion",
             "sku",
+            "codigo_barras",
             "categoria",
             "unidad_venta",
             "precio",
@@ -68,10 +103,17 @@ class ProductoEditarForm(forms.ModelForm):
             "imagen",
         ]
         labels = {
+            "descripcion": "Descripción (opcional)",
+            "codigo_barras": "Código de barras (opcional)",
             "descuento_activo": "Activar descuento",
             "descuento": "Descuento (%)",
         }
         widgets = {
+            "descripcion": forms.Textarea(attrs={"rows": 4}),
+            "codigo_barras": forms.TextInput(attrs={
+                "placeholder": "Escanea o escribe el código",
+                "autocomplete": "off",
+            }),
             "descuento": forms.NumberInput(attrs={
                 "class": "form-control",
                 "min": 0,
@@ -79,6 +121,15 @@ class ProductoEditarForm(forms.ModelForm):
                 "step": 1,
             }),
         }
+
+        error_messages = {
+            "codigo_barras": {
+                "unique": "Ya hay otro producto con este código de barras.",
+            },
+        }
+
+    def clean_codigo_barras(self):
+        return limpiar_codigo_barras(self.cleaned_data.get("codigo_barras"))
 
 
 class MovimientoForm(forms.ModelForm):

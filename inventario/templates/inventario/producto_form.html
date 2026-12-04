@@ -34,7 +34,7 @@
                             {% for campo in form %}
                                 {% if campo.name != "imagen" %}
 
-                                <div class="{% if campo.name == 'nombre' %}col-12{% else %}col-md-6{% endif %}">
+                                <div class="{% if campo.name == 'nombre' or campo.name == 'descripcion' %}col-12{% else %}col-md-6{% endif %}">
                                     <label class="form-label" for="{{ campo.id_for_label }}">
                                         {{ campo.label }}
                                     </label>
@@ -97,4 +97,8 @@
     </form>
 
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'inventario/js/producto_form.js' %}"></script>
 {% endblock %}

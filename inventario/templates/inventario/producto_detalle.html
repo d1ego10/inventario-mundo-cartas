@@ -21,6 +21,7 @@
                     <h5 class="mb-4">Información del producto</h5>
 
                     <p><strong>SKU:</strong> {{ producto.sku }}</p>
+                    <p><strong>Código de barras:</strong> {{ producto.codigo_barras|default:"Sin código" }}</p>
                     <p><strong>Variante:</strong> {{ producto.variante }}</p>
                     <p><strong>Categoría:</strong> {{ producto.categoria.nombre }}</p>
                     <p><strong>Unidad de venta:</strong> {{ producto.unidad_venta }}</p>
@@ -85,6 +86,19 @@
         </div>
 
     </div>
+
+    <div class="card mb-4">
+        <div class="card-body p-4">
+            <h5 class="mb-3">Descripción</h5>
+
+            {% if producto.descripcion %}
+                {{ producto.descripcion|linebreaks }}
+            {% else %}
+                <p class="text-muted mb-0">Este producto aún no tiene descripción.</p>
+            {% endif %}
+        </div>
+    </div>
+
     {% if es_admin %}
     <div class="card mb-4">
         <div class="card-body p-4">
