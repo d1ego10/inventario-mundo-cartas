@@ -1,0 +1,53 @@
+{% extends "inventario/base.html" %}
+
+{% block title %}Proveedores{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+    <h2>Proveedores</h2>
+    <a href="{% url 'inventario:proveedor_crear' %}"
+       class="btn btn-primary">
+        Nuevo proveedor
+    </a>
+</div>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Nombre</th>
+            <th>RUT</th>
+            <th>Teléfono</th>
+            <th>Correo</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for proveedor in proveedores %}
+        <tr>
+            <td>{{ proveedor.nombre }}</td>
+            <td>{{ proveedor.rut }}</td>
+            <td>{{ proveedor.telefono|default:"-" }}</td>
+            <td>{{ proveedor.correo|default:"-" }}</td>
+            <td>
+                {% if proveedor.activo %}
+                    <span class="badge bg-success">Activo</span>
+                {% else %}
+                    <span class="badge bg-secondary">Inactivo</span>
+                {% endif %}
+            </td>
+            <td>
+                <a href="{% url 'inventario:proveedor_editar' proveedor.id %}"
+                   class="btn btn-sm btn-outline-primary">
+                    Editar
+                </a>
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="6">No hay proveedores registrados.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

@@ -20,6 +20,7 @@
             {% if user.is_authenticated %}
                 {% if user.perfil.rol.nombre == "Administrador" %}
                     <a href="{% url 'inventario:categorias' %}">Categorías</a>
+                    <a href="{% url 'inventario:proveedores' %}">Proveedores</a>
                     <a href="{% url 'inventario:mercaderia' %}">Mercadería</a>
                     <a href="{% url 'inventario:movimientos' %}">Movimientos</a>
                     <a href="{% url 'reportes:panel' %}">Reportes</a>
