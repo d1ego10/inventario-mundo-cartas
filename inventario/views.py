@@ -2,19 +2,19 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 
-from usuarios.permisos import es_administrador
-from .models import Categoria
-from .forms import CategoriaForm
-from django.db.models import Q, F, Sum
-from .models import Categoria, Producto, MovimientoInventario
-from .forms import CategoriaForm, ProductoForm, ProductoEditarForm, MovimientoForm
-from .forms import ProductoForm
 from django.db import transaction
+from django.db.models import Q, F
 from django.views.decorators.http import require_POST
-from .forms import ProductoEditarForm
-from .forms import MovimientoForm
-from .models import Proveedor
-from .forms import ProveedorForm
+
+from usuarios.permisos import es_administrador
+from .models import Categoria, Producto, MovimientoInventario, Proveedor
+from .forms import (
+    CategoriaForm,
+    ProductoForm,
+    ProductoEditarForm,
+    MovimientoForm,
+    ProveedorForm,
+)
 #exevel
 
 # Create your views here.

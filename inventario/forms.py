@@ -1,8 +1,5 @@
 from django import forms
-from .models import Categoria
-from .models import Producto
-from .models import MovimientoInventario, Producto
-from .models import Proveedor
+from .models import Categoria, Producto, MovimientoInventario, Proveedor
 
 class CategoriaForm(forms.ModelForm):
     class Meta:
