@@ -5,7 +5,9 @@ from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q
+from django.urls import reverse
+from urllib.parse import urlencode
 
 from django.contrib.auth import get_user_model
 
@@ -30,6 +32,15 @@ def nueva_venta(request):
         activo=True
     ).order_by("nombre")
 
+    buscar = request.GET.get("buscar", "").strip()
+
+    if buscar:
+        productos = productos.filter(
+            Q(nombre__icontains=buscar) |
+            Q(sku__icontains=buscar) |
+            Q(codigo_barras__icontains=buscar)
+        )
+
     carrito = request.session.get("carrito", {})
     items = []
     total = Decimal("0")
@@ -52,7 +63,60 @@ def nueva_venta(request):
         "productos": productos,
         "items": items,
         "total": total,
+        "buscar": buscar,
     })
+
+
+@login_required
+@require_POST
+def escanear_producto(request):
+    """
+    Recibe lo que escribe el lector de código de barras (o el vendedor).
+    1. Si coincide exacto con un código de barras o un SKU: agrega 1 al carrito.
+    2. Si no: muestra el catálogo filtrado por ese texto.
+    """
+    verificar_vendedor(request)
+
+    codigo = request.POST.get("codigo", "").strip()
+
+    if not codigo:
+        return redirect("ventas:nueva")
+
+    coincidencia = Q(codigo_barras=codigo) | Q(sku__iexact=codigo)
+    producto = Producto.objects.filter(coincidencia, activo=True).first()
+
+    if not producto:
+        inactivo = Producto.objects.filter(coincidencia, activo=False).first()
+
+        if inactivo:
+            messages.error(
+                request,
+                f"El producto {inactivo.nombre} está desactivado y no se puede vender."
+            )
+            return redirect("ventas:nueva")
+
+        url = reverse("ventas:nueva") + "?" + urlencode({"buscar": codigo})
+        return redirect(url)
+
+    carrito = request.session.get("carrito", {})
+    clave = str(producto.id)
+    nueva_cantidad = carrito.get(clave, 0) + 1
+
+    if nueva_cantidad > producto.stock_actual:
+        messages.error(
+            request,
+            f"No hay stock suficiente de {producto.nombre} "
+            f"(stock: {producto.stock_actual})."
+        )
+    else:
+        carrito[clave] = nueva_cantidad
+        request.session["carrito"] = carrito
+        messages.success(
+            request,
+            f"Agregado: {producto.nombre} ({nueva_cantidad} en el carrito)."
+        )
+
+    return redirect("ventas:nueva")
 
 
 @login_required

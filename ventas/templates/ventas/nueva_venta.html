@@ -6,8 +6,26 @@
 
 <h2 class="mb-3">Nueva venta</h2>
 
+<form method="post"
+      action="{% url 'ventas:escanear' %}"
+      class="d-flex gap-2 mb-3">
+    {% csrf_token %}
+
+    <input type="text"
+           name="codigo"
+           class="form-control form-control-lg"
+           placeholder="Escanea el código de barras o escribe SKU / nombre y presiona Enter"
+           aria-label="Escanear o buscar producto"
+           autocomplete="off"
+           autofocus>
+
+    <button type="submit" class="btn btn-primary btn-lg">
+        Buscar
+    </button>
+</form>
+
 {% for message in messages %}
-<div class="alert alert-info">
+<div class="alert {% if message.tags == 'error' %}alert-danger{% elif message.tags == 'success' %}alert-success{% else %}alert-info{% endif %}">
     {{ message }}
 </div>
 {% endfor %}
@@ -16,7 +34,21 @@
 
     <!-- Catálogo -->
     <div class="col-lg-8">
-        <h4>Productos disponibles</h4>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <h4 class="mb-0">
+                {% if buscar %}
+                    Resultados para "{{ buscar }}"
+                {% else %}
+                    Productos disponibles
+                {% endif %}
+            </h4>
+
+            {% if buscar %}
+            <a href="{% url 'ventas:nueva' %}" class="btn btn-sm btn-outline-secondary">
+                Ver todos
+            </a>
+            {% endif %}
+        </div>
 
         <div class="row">
             {% for producto in productos %}
@@ -80,7 +112,11 @@
                 </div>
             </div>
             {% empty %}
-                <p>No hay productos registrados.</p>
+                {% if buscar %}
+                    <p>No se encontraron productos para "{{ buscar }}".</p>
+                {% else %}
+                    <p>No hay productos registrados.</p>
+                {% endif %}
             {% endfor %}
         </div>
     </div>
