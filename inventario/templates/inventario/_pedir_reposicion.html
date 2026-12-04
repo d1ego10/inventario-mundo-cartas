@@ -1,0 +1,35 @@
+{% comment %}
+Botón "Pedir reposición". Necesita la variable "reposicion"
+(ver inventario/contacto.py). Con "compacto" muestra solo el botón principal.
+{% endcomment %}
+{% if reposicion and reposicion.principal %}
+<div class="pedir-reposicion">
+    <a href="{{ reposicion.principal.url }}"
+       class="btn {% if compacto %}btn-sm btn-outline-success{% else %}btn-success{% endif %}"
+       {% if reposicion.principal.canal != "CORREO" %}target="_blank" rel="noopener"{% endif %}
+       {% if reposicion.principal.copiar %}data-copiar-mensaje="{{ reposicion.mensaje }}"{% endif %}
+       title="Pedir a {{ reposicion.proveedor.nombre }} por {{ reposicion.principal.nombre }}">
+        {% if compacto %}Pedir{% else %}Pedir por {{ reposicion.principal.nombre }}{% endif %}
+    </a>
+
+    {% if not compacto %}
+        {% if reposicion.otros %}
+        <div class="small mt-2">
+            <span class="text-muted">O por:</span>
+            {% for opcion in reposicion.otros %}
+            <a href="{{ opcion.url }}"
+               {% if opcion.canal != "CORREO" %}target="_blank" rel="noopener"{% endif %}
+               {% if opcion.copiar %}data-copiar-mensaje="{{ reposicion.mensaje }}"{% endif %}>{{ opcion.nombre }}</a>{% if not forloop.last %} ·{% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="small text-muted mt-2">Mensaje: "{{ reposicion.mensaje }}"</div>
+    {% endif %}
+</div>
+{% elif reposicion and not compacto %}
+<p class="text-muted small mb-0">
+    {{ reposicion.proveedor.nombre }} no tiene teléfono, correo ni redes registradas.
+    <a href="{% url 'inventario:proveedor_editar' reposicion.proveedor.id %}">Agregar contacto</a>
+</p>
+{% endif %}

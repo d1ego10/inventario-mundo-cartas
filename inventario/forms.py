@@ -1,5 +1,7 @@
 from django import forms
+from django.db.models import Q
 from .models import Categoria, Producto, MovimientoInventario, Proveedor
+from .contacto import numero_whatsapp
 
 class CategoriaForm(forms.ModelForm):
     class Meta:
@@ -28,6 +30,36 @@ def limpiar_codigo_barras(codigo):
     return codigo
 
 
+def limpiar_usuario_red(valor, dominio):
+    """
+    Deja solo el usuario de Instagram o Facebook.
+    "@tienda", "instagram.com/tienda/" o "https://www.instagram.com/tienda"
+    quedan como "tienda".
+    """
+    valor = (valor or "").strip()
+
+    if dominio in valor:
+        valor = valor.split(dominio, 1)[1]
+
+    valor = valor.strip("/").lstrip("@").split("?")[0].split("/")[0]
+
+    if " " in valor:
+        raise forms.ValidationError("El usuario no puede tener espacios.")
+
+    return valor
+
+
+def limitar_proveedores(campo, producto):
+    """Solo proveedores activos (y el que ya tenía el producto, aunque esté inactivo)."""
+    filtro = Q(activo=True)
+
+    if producto.proveedor_id:
+        filtro |= Q(pk=producto.proveedor_id)
+
+    campo.queryset = Proveedor.objects.filter(filtro).order_by("nombre")
+    campo.required = False
+
+
 class ProductoForm(forms.ModelForm):
     stock_inicial = forms.IntegerField(
         min_value=0,
@@ -49,10 +81,12 @@ class ProductoForm(forms.ModelForm):
             "descuento_activo",
             "descuento",
             "stock_minimo",
+            "proveedor",
             "imagen",
         ]
         labels = {
             "variante": "Variante o edición",
+            "proveedor": "Proveedor habitual (opcional)",
             "descripcion": "Descripción (opcional)",
             "sku": "Código SKU",
             "codigo_barras": "Código de barras (opcional)",
@@ -82,6 +116,10 @@ class ProductoForm(forms.ModelForm):
             },
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        limitar_proveedores(self.fields["proveedor"], self.instance)
+
     def clean_codigo_barras(self):
         return limpiar_codigo_barras(self.cleaned_data.get("codigo_barras"))
 #para nuev form
@@ -100,10 +138,12 @@ class ProductoEditarForm(forms.ModelForm):
             "descuento_activo",
             "descuento",
             "stock_minimo",
+            "proveedor",
             "imagen",
         ]
         labels = {
             "descripcion": "Descripción (opcional)",
+            "proveedor": "Proveedor habitual (opcional)",
             "codigo_barras": "Código de barras (opcional)",
             "descuento_activo": "Activar descuento",
             "descuento": "Descuento (%)",
@@ -127,6 +167,10 @@ class ProductoEditarForm(forms.ModelForm):
                 "unique": "Ya hay otro producto con este código de barras.",
             },
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        limitar_proveedores(self.fields["proveedor"], self.instance)
 
     def clean_codigo_barras(self):
         return limpiar_codigo_barras(self.cleaned_data.get("codigo_barras"))
@@ -186,7 +230,28 @@ class MovimientoForm(forms.ModelForm):
 class ProveedorForm(forms.ModelForm):
     class Meta:
         model = Proveedor
-        fields = ["nombre", "rut", "telefono", "correo", "activo"]
+        fields = [
+            "nombre",
+            "rut",
+            "telefono",
+            "correo",
+            "instagram",
+            "facebook",
+            "canal_preferido",
+            "activo",
+        ]
+        labels = {
+            "telefono": "Teléfono / WhatsApp",
+            "instagram": "Instagram (usuario)",
+            "facebook": "Facebook (usuario de la página)",
+            "canal_preferido": "Canal de contacto preferido",
+        }
+        help_texts = {
+            "telefono": "Ej: 9 1234 5678",
+            "instagram": "Ej: @tiendamayorista",
+            "facebook": "Ej: tiendamayorista (lo que va después de facebook.com/)",
+            "canal_preferido": "Por dónde se le piden las reposiciones.",
+        }
 
     def clean_nombre(self):
         nombre = self.cleaned_data["nombre"].strip()
@@ -199,3 +264,40 @@ class ProveedorForm(forms.ModelForm):
         if "-" not in rut:
             raise forms.ValidationError("Ingresa el RUT con guion, ej: 12345678-9")
         return rut
+
+    def clean_instagram(self):
+        return limpiar_usuario_red(
+            self.cleaned_data.get("instagram"), "instagram.com/"
+        )
+
+    def clean_facebook(self):
+        return limpiar_usuario_red(
+            self.cleaned_data.get("facebook"), "facebook.com/"
+        )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        canal = cleaned_data.get("canal_preferido")
+
+        campo_del_canal = {
+            "WHATSAPP": ("telefono", "Para usar WhatsApp ingresa el teléfono."),
+            "CORREO": ("correo", "Para usar correo ingresa el correo."),
+            "INSTAGRAM": ("instagram", "Para usar Instagram ingresa el usuario."),
+            "FACEBOOK": ("facebook", "Para usar Facebook ingresa la página."),
+        }
+
+        if canal in campo_del_canal:
+            campo, error = campo_del_canal[canal]
+
+            if not cleaned_data.get(campo) and campo not in self.errors:
+                self.add_error(campo, error)
+
+        telefono = cleaned_data.get("telefono")
+
+        if canal == "WHATSAPP" and telefono and not numero_whatsapp(telefono):
+            self.add_error(
+                "telefono",
+                "El teléfono no sirve para WhatsApp. Ej: 9 1234 5678"
+            )
+
+        return cleaned_data

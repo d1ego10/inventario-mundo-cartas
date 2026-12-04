@@ -13,6 +13,7 @@ from django.views.decorators.http import require_POST
 from usuarios.permisos import es_administrador
 from ventas.models import Venta, DetalleVenta
 from .listados import paginar, filtrar_por_fechas
+from .contacto import opciones_reposicion
 from .models import Categoria, Producto, MovimientoInventario, Proveedor
 from .forms import (
     CategoriaForm,
@@ -50,7 +51,12 @@ def inicio(request):
     productos = Producto.objects.filter(activo=True)
     alertas = productos.filter(
         stock_actual__lte=F("stock_minimo")
-    ).order_by("stock_actual", "nombre")
+    ).select_related("proveedor").order_by("stock_actual", "nombre")
+
+    alertas_con_contacto = list(alertas[:5])
+
+    for producto in alertas_con_contacto:
+        producto.reposicion = opciones_reposicion(producto)
 
     # Gráfico 1: monto vendido por día en los últimos 7 días
     ventas_por_dia = (
@@ -92,7 +98,7 @@ def inicio(request):
         "ventas_mes_total": resumen_mes["total"] or 0,
         "total_productos": productos.count(),
         "total_alertas": alertas.count(),
-        "alertas": alertas[:5],
+        "alertas": alertas_con_contacto,
         "ultimas_ventas": Venta.objects.select_related(
             "vendedor"
         ).order_by("-fecha", "-id")[:5],
@@ -172,7 +178,7 @@ def editar_categoria(request, pk):
 def detalle_producto(request, pk):
     es_admin = es_administrador(request.user)
 
-    productos = Producto.objects.select_related("categoria")
+    productos = Producto.objects.select_related("categoria", "proveedor")
 
     if not es_admin:
         productos = productos.filter(activo=True)
@@ -181,8 +187,10 @@ def detalle_producto(request, pk):
 
     movimientos = []
     total_movimientos = 0
+    reposicion = None
 
     if es_admin:
+        reposicion = opciones_reposicion(producto)
         total_movimientos = producto.movimientos.count()
         movimientos = producto.movimientos.select_related(
             "usuario", "proveedor", "venta"
@@ -192,6 +200,7 @@ def detalle_producto(request, pk):
         "producto": producto,
         "movimientos": movimientos,
         "total_movimientos": total_movimientos,
+        "reposicion": reposicion,
         "es_admin": es_admin,
     })
 

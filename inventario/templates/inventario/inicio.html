@@ -6,6 +6,7 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'inventario/css/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'inventario/css/contacto.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -152,6 +153,9 @@
                                     <span class="badge bg-warning text-dark">Quedan {{ producto.stock_actual }}</span>
                                 {% endif %}
                             </td>
+                            <td class="text-end">
+                                {% include "inventario/_pedir_reposicion.html" with reposicion=producto.reposicion compacto=True %}
+                            </td>
                         </tr>
                         {% empty %}
                         <tr><td class="text-muted">Sin alertas de stock.</td></tr>
@@ -200,4 +204,5 @@
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
 <script src="{% static 'inventario/js/dashboard.js' %}"></script>
+<script src="{% static 'inventario/js/contacto.js' %}"></script>
 {% endblock %}

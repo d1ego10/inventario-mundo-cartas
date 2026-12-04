@@ -6,6 +6,7 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'inventario/css/productos.css' %}">
+<link rel="stylesheet" href="{% static 'inventario/css/contacto.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -103,6 +104,28 @@
     {% if es_admin %}
     <div class="card mb-4">
         <div class="card-body p-4">
+            <h5 class="mb-3">Proveedor</h5>
+
+            {% if reposicion %}
+                <p class="mb-2">
+                    <strong>{{ reposicion.proveedor.nombre }}</strong>
+                    {% if reposicion.es_sugerido %}
+                        <span class="text-muted small">(sugerido: proveedor de la última entrada)</span>
+                    {% endif %}
+                </p>
+
+                {% include "inventario/_pedir_reposicion.html" %}
+            {% else %}
+                <p class="text-muted mb-0">
+                    Este producto no tiene proveedor habitual.
+                    <a href="{% url 'inventario:producto_editar' producto.id %}">Asignar uno</a>
+                </p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body p-4">
 
             <h4 class="mb-3">Últimos movimientos</h4>
 
@@ -180,4 +203,8 @@
 
 </div>
 
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'inventario/js/contacto.js' %}"></script>
 {% endblock %}

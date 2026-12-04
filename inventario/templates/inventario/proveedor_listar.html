@@ -41,6 +41,7 @@
             <th>RUT</th>
             <th>Teléfono</th>
             <th>Correo</th>
+            <th>Canal preferido</th>
             <th>Estado</th>
             <th>Acciones</th>
         </tr>
@@ -52,6 +53,7 @@
             <td>{{ proveedor.rut }}</td>
             <td>{{ proveedor.telefono|default:"-" }}</td>
             <td>{{ proveedor.correo|default:"-" }}</td>
+            <td>{{ proveedor.get_canal_preferido_display|default:"-" }}</td>
             <td>
                 {% if proveedor.activo %}
                     <span class="badge bg-success">Activo</span>
@@ -92,7 +94,7 @@
         </tr>
         {% empty %}
         <tr>
-            <td colspan="6">No hay proveedores registrados.</td>
+            <td colspan="7">No hay proveedores registrados.</td>
         </tr>
         {% endfor %}
     </tbody>

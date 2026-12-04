@@ -43,6 +43,13 @@ class Producto(models.Model):
     stock_minimo = models.PositiveIntegerField(default=0)
     imagen = models.ImageField(upload_to="productos/", blank=True)
     activo = models.BooleanField(default=True)
+    proveedor = models.ForeignKey(
+        "Proveedor",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="productos"
+    )
     @property
     def precio_final(self):
         if not self.descuento_activo:
@@ -101,10 +108,24 @@ class MovimientoInventario(models.Model):
     
     
 class Proveedor(models.Model):
+    CANALES = [
+        ("WHATSAPP", "WhatsApp"),
+        ("CORREO", "Correo"),
+        ("INSTAGRAM", "Instagram"),
+        ("FACEBOOK", "Facebook"),
+    ]
+
     nombre = models.CharField(max_length=100)
     rut = models.CharField(max_length=12, unique=True)
     telefono = models.CharField(max_length=20, blank=True)
     correo = models.EmailField(blank=True)
+    instagram = models.CharField(max_length=60, blank=True)
+    facebook = models.CharField(max_length=100, blank=True)
+    canal_preferido = models.CharField(
+        max_length=20,
+        choices=CANALES,
+        blank=True
+    )
     activo = models.BooleanField(default=True)
 
     def __str__(self):
