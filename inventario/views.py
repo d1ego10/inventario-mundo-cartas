@@ -13,6 +13,8 @@ from django.db import transaction
 from django.views.decorators.http import require_POST
 from .forms import ProductoEditarForm
 from .forms import MovimientoForm
+from .models import Proveedor
+from .forms import ProveedorForm
 #exevel
 
 # Create your views here.
@@ -322,5 +324,53 @@ def reactivar_producto(request, pk):
 
     return redirect("inventario:productos")
 
+
+@login_required
+def listar_proveedores(request):
+    verificar_admin(request)
+
+    proveedores = Proveedor.objects.all().order_by("nombre")
+
+    return render(request, "inventario/proveedor_listar.html", {
+        "proveedores": proveedores
+    })
+
+
+@login_required
+def crear_proveedor(request):
+    verificar_admin(request)
+
+    form = ProveedorForm(
+        request.POST if request.method == "POST" else None
+    )
+
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        return redirect("inventario:proveedores")
+
+    return render(request, "inventario/proveedor_form.html", {
+        "form": form
+    })
+
+
+@login_required
+def editar_proveedor(request, pk):
+    verificar_admin(request)
+
+    proveedor = get_object_or_404(Proveedor, pk=pk)
+
+    form = ProveedorForm(
+        request.POST if request.method == "POST" else None,
+        instance=proveedor
+    )
+
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        return redirect("inventario:proveedores")
+
+    return render(request, "inventario/proveedor_form.html", {
+        "form": form,
+        "editando": True,
+    })
 
 
