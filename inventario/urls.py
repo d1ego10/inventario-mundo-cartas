@@ -19,4 +19,6 @@ urlpatterns = [
     path("proveedores/", views.listar_proveedores, name="proveedores"),
     path("proveedores/crear/", views.crear_proveedor, name="proveedor_crear"),
     path("proveedores/editar/<int:pk>/", views.editar_proveedor, name="proveedor_editar"),
+    path("proveedores/desactivar/<int:pk>/", views.desactivar_proveedor, name="proveedor_desactivar"),
+    path("proveedores/reactivar/<int:pk>/", views.reactivar_proveedor, name="proveedor_reactivar"),
 ]

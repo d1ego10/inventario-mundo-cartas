@@ -436,3 +436,27 @@ def editar_proveedor(request, pk):
     })
 
 
+@login_required
+@require_POST
+def desactivar_proveedor(request, pk):
+    verificar_admin(request)
+
+    proveedor = get_object_or_404(Proveedor, pk=pk, activo=True)
+    proveedor.activo = False
+    proveedor.save(update_fields=["activo"])
+
+    return redirect("inventario:proveedores")
+
+
+@login_required
+@require_POST
+def reactivar_proveedor(request, pk):
+    verificar_admin(request)
+
+    proveedor = get_object_or_404(Proveedor, pk=pk, activo=False)
+    proveedor.activo = True
+    proveedor.save(update_fields=["activo"])
+
+    return redirect("inventario:proveedores")
+
+

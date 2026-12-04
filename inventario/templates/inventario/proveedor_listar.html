@@ -64,6 +64,30 @@
                    class="btn btn-sm btn-outline-primary">
                     Editar
                 </a>
+
+                {% if proveedor.activo %}
+                <form method="post"
+                      action="{% url 'inventario:proveedor_desactivar' proveedor.id %}"
+                      class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit"
+                            class="btn btn-sm btn-outline-danger"
+                            onclick="return confirm('¿Desactivar este proveedor?')">
+                        Desactivar
+                    </button>
+                </form>
+                {% else %}
+                <form method="post"
+                      action="{% url 'inventario:proveedor_reactivar' proveedor.id %}"
+                      class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit"
+                            class="btn btn-sm btn-outline-success"
+                            onclick="return confirm('¿Reactivar este proveedor?')">
+                        Reactivar
+                    </button>
+                </form>
+                {% endif %}
             </td>
         </tr>
         {% empty %}
