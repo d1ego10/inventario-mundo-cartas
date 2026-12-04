@@ -185,7 +185,7 @@ def detalle_producto(request, pk):
     if es_admin:
         total_movimientos = producto.movimientos.count()
         movimientos = producto.movimientos.select_related(
-            "usuario", "proveedor"
+            "usuario", "proveedor", "venta"
         ).order_by("-fecha", "-id")[:10]
 
     return render(request, "inventario/producto_detalle.html", {
@@ -319,7 +319,7 @@ def listar_movimientos(request):
     verificar_admin(request)
 
     movimientos = MovimientoInventario.objects.select_related(
-        "producto", "usuario", "proveedor"
+        "producto", "usuario", "proveedor", "venta"
     )
 
     buscar = request.GET.get("buscar", "").strip()

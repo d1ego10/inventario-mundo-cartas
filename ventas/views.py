@@ -15,6 +15,7 @@ from django.contrib.auth import get_user_model
 from usuarios.permisos import es_administrador, puede_vender
 from inventario.models import Categoria, Producto, MovimientoInventario
 from inventario.listados import paginar, filtrar_por_fechas
+from inventario.templatetags.formato import pesos
 from .models import Venta, DetalleVenta
 
 PRODUCTOS_POR_PAGINA = 12
@@ -25,6 +26,16 @@ def verificar_vendedor(request):
 
     if not permitido:
         raise PermissionDenied
+
+
+def leer_monto(texto):
+    """Convierte "27.000", "$27000" o "27000" en Decimal. Devuelve None si no es válido."""
+    limpio = texto.replace("$", "").replace(".", "").replace(" ", "").strip()
+
+    if not limpio.isdigit():
+        return None
+
+    return Decimal(limpio)
 
 
 def volver_a_nueva_venta(request):
@@ -107,6 +118,7 @@ def nueva_venta(request):
         "incluir_agotados": incluir_agotados,
         "items": items,
         "total": total,
+        "medios_pago": Venta.MEDIOS_PAGO,
         "unidades": sum(item["cantidad"] for item in items),
         "buscar": buscar,
     })
@@ -255,9 +267,29 @@ def confirmar_venta(request):
         messages.error(request, "El carrito está vacío.")
         return redirect("ventas:nueva")
 
+    medio_pago = request.POST.get("medio_pago", "")
+    medios_validos = dict(Venta.MEDIOS_PAGO)
+
+    if medio_pago not in medios_validos:
+        messages.error(request, "Debes elegir el medio de pago.")
+        return redirect("ventas:nueva")
+
+    monto_recibido = None
+
+    if medio_pago == "EFECTIVO":
+        monto_recibido = leer_monto(request.POST.get("monto_recibido", ""))
+
+        if monto_recibido is None:
+            messages.error(request, "Indica con cuánto paga el cliente.")
+            return redirect("ventas:nueva")
+
     try:
         with transaction.atomic():
-            venta = Venta.objects.create(vendedor=request.user)
+            venta = Venta.objects.create(
+                vendedor=request.user,
+                medio_pago=medio_pago,
+                monto_recibido=monto_recibido,
+            )
             total = Decimal("0")
 
             for producto_id, cantidad in carrito.items():
@@ -304,10 +336,17 @@ def confirmar_venta(request):
                     cantidad=cantidad,
                     motivo=f"Venta #{venta.id}",
                     stock_resultante=producto.stock_actual,
+                    venta=venta,
                     usuario=request.user,
                 )
 
                 total += subtotal
+
+            if monto_recibido is not None and monto_recibido < total:
+                raise ValueError(
+                    f"El monto recibido ({pesos(monto_recibido)}) "
+                    f"es menor que el total ({pesos(total)})."
+                )
 
             venta.total = total
             venta.save()
@@ -325,10 +364,15 @@ def confirmar_venta(request):
 
     request.session.pop("carrito", None)
 
-    messages.success(
-        request,
-        f"Venta #{venta.id} registrada correctamente."
+    mensaje = (
+        f"Venta #{venta.id} registrada correctamente "
+        f"({venta.get_medio_pago_display()})."
     )
+
+    if venta.vuelto is not None:
+        mensaje += f" Vuelto: {pesos(venta.vuelto)}."
+
+    messages.success(request, mensaje)
 
     return redirect("ventas:nueva")
 
@@ -345,11 +389,17 @@ def historial_ventas(request):
 
     estado = request.GET.get("estado", "")
     vendedor = request.GET.get("vendedor", "")
+    medio_pago = request.GET.get("medio_pago", "")
 
     if estado == "registrada":
         ventas = ventas.filter(anulada=False)
     elif estado == "anulada":
         ventas = ventas.filter(anulada=True)
+
+    if medio_pago == "SIN_REGISTRAR":
+        ventas = ventas.filter(medio_pago="")
+    elif medio_pago in dict(Venta.MEDIOS_PAGO):
+        ventas = ventas.filter(medio_pago=medio_pago)
 
     vendedor_id = int(vendedor) if vendedor.isdigit() else None
 
@@ -375,6 +425,8 @@ def historial_ventas(request):
         "vendedores": vendedores,
         "estado_seleccionado": estado,
         "vendedor_seleccionado": vendedor_id,
+        "medios_pago": Venta.MEDIOS_PAGO,
+        "medio_pago_seleccionado": medio_pago,
         "desde": desde,
         "hasta": hasta,
     })
@@ -447,6 +499,7 @@ def anular_venta(request, pk):
                 cantidad=detalle.cantidad,
                 motivo=f"Anulación venta #{venta.id}: {motivo}",
                 stock_resultante=producto.stock_actual,
+                venta=venta,
                 usuario=request.user,
             )
 

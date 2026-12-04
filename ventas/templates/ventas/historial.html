@@ -29,6 +29,17 @@
         </select>
     </div>
 
+    <div class="col-md-2">
+        <label class="form-label small text-muted mb-0" for="medio_pago">Medio de pago</label>
+        <select id="medio_pago" name="medio_pago" class="form-select">
+            <option value="">Todos</option>
+            {% for valor, nombre in medios_pago %}
+            <option value="{{ valor }}" {% if medio_pago_seleccionado == valor %}selected{% endif %}>{{ nombre }}</option>
+            {% endfor %}
+            <option value="SIN_REGISTRAR" {% if medio_pago_seleccionado == "SIN_REGISTRAR" %}selected{% endif %}>Sin registrar</option>
+        </select>
+    </div>
+
     {% if es_admin %}
     <div class="col-md-2">
         <label class="form-label small text-muted mb-0" for="vendedor">Vendedor</label>
@@ -57,6 +68,7 @@
             <th>Fecha</th>
             <th>Vendedor</th>
             <th>Total</th>
+            <th>Medio de pago</th>
             <th>Estado</th>
             <th>Acciones</th>
         </tr>
@@ -69,6 +81,7 @@
             <td>{{ venta.fecha|date:"d/m/Y H:i" }}</td>
             <td>{{ venta.vendedor.username }}</td>
             <td>{{ venta.total|pesos }}</td>
+            <td>{{ venta.get_medio_pago_display|default:"Sin registrar" }}</td>
             <td>
                 {% if venta.anulada %}
                     <span class="badge bg-danger">Anulada</span>
@@ -85,7 +98,7 @@
         </tr>
         {% empty %}
         <tr>
-            <td colspan="6">No hay ventas registradas.</td>
+            <td colspan="7">No hay ventas registradas.</td>
         </tr>
         {% endfor %}
     </tbody>

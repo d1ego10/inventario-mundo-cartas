@@ -283,8 +283,47 @@
                     <span class="carrito-total">{{ total|pesos }}</span>
                 </div>
 
-                <form method="post" action="{% url 'ventas:confirmar' %}">
+                <form method="post"
+                      action="{% url 'ventas:confirmar' %}"
+                      id="form-pago"
+                      data-total="{{ total|stringformat:'d' }}">
                     {% csrf_token %}
+
+                    {% if items %}
+                    <div class="medios-pago mb-2" role="group" aria-label="Medio de pago">
+                        {% for valor, nombre in medios_pago %}
+                        <input type="radio"
+                               class="btn-check"
+                               name="medio_pago"
+                               id="medio-{{ valor }}"
+                               value="{{ valor }}"
+                               required>
+                        <label class="btn btn-outline-primary btn-sm" for="medio-{{ valor }}">{{ nombre }}</label>
+                        {% endfor %}
+                    </div>
+
+                    <div class="pago-efectivo mb-2 d-none" id="pago-efectivo">
+                        <label class="form-label small text-muted mb-1" for="monto-recibido">Paga con</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">$</span>
+                            <input type="number"
+                                   name="monto_recibido"
+                                   id="monto-recibido"
+                                   class="form-control"
+                                   min="0"
+                                   step="1"
+                                   inputmode="numeric">
+                            <button type="button" class="btn btn-outline-secondary" id="monto-exacto">
+                                Exacto
+                            </button>
+                        </div>
+                        <div class="d-flex justify-content-between mt-1">
+                            <span class="text-muted">Vuelto</span>
+                            <strong id="vuelto">—</strong>
+                        </div>
+                    </div>
+                    {% endif %}
+
                     <button class="btn btn-success btn-lg w-100" {% if not items %}disabled{% endif %}>
                         Confirmar venta
                     </button>

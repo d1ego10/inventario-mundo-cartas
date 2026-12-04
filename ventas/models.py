@@ -5,6 +5,13 @@ from inventario.models import Producto
 # Create your models here.
 
 class Venta(models.Model):
+    MEDIOS_PAGO = [
+        ("EFECTIVO", "Efectivo"),
+        ("DEBITO", "Débito"),
+        ("CREDITO", "Crédito"),
+        ("TRANSFERENCIA", "Transferencia"),
+    ]
+
     vendedor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT
@@ -17,6 +24,24 @@ class Venta(models.Model):
     )
     anulada = models.BooleanField(default=False)
     motivo_anulacion = models.TextField(blank=True)
+    medio_pago = models.CharField(
+        max_length=20,
+        choices=MEDIOS_PAGO,
+        blank=True,
+    )
+    monto_recibido = models.DecimalField(
+        max_digits=12,
+        decimal_places=0,
+        null=True,
+        blank=True,
+        help_text="Solo para pagos en efectivo.",
+    )
+
+    @property
+    def vuelto(self):
+        if self.medio_pago != "EFECTIVO" or self.monto_recibido is None:
+            return None
+        return self.monto_recibido - self.total
 
     def __str__(self):
         return f"Venta #{self.id}"

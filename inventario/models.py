@@ -83,6 +83,13 @@ class MovimientoInventario(models.Model):
         related_name="movimientos"
     )
     stock_resultante = models.PositiveIntegerField()
+    venta = models.ForeignKey(
+        "ventas.Venta",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="movimientos"
+    )
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT

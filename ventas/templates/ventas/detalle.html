@@ -17,6 +17,16 @@
         <p><strong>Fecha:</strong> {{ venta.fecha|date:"d/m/Y H:i" }}</p>
         <p><strong>Vendedor:</strong> {{ venta.vendedor.username }}</p>
         <p><strong>Total:</strong> {{ venta.total|pesos }}</p>
+        <p>
+            <strong>Medio de pago:</strong>
+            {{ venta.get_medio_pago_display|default:"Sin registrar" }}
+            {% if venta.vuelto != None %}
+                <span class="text-muted">
+                    · Recibido {{ venta.monto_recibido|pesos }}
+                    · Vuelto {{ venta.vuelto|pesos }}
+                </span>
+            {% endif %}
+        </p>
 
         <p>
             <strong>Estado:</strong>

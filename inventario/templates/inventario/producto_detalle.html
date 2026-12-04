@@ -131,7 +131,16 @@
                                 {% endif %}
                             </td>
                             <td>{{ movimiento.cantidad }}</td>
-                            <td>{{ movimiento.motivo }}</td>
+                            <td>
+                                {% if movimiento.venta %}
+                                    <a href="{% url 'ventas:detalle' movimiento.venta.id %}">{{ movimiento.motivo }}</a>
+                                    {% if movimiento.venta.medio_pago %}
+                                        <small class="text-muted">· {{ movimiento.venta.get_medio_pago_display }}</small>
+                                    {% endif %}
+                                {% else %}
+                                    {{ movimiento.motivo }}
+                                {% endif %}
+                            </td>
                             <td>{{ movimiento.stock_resultante }}</td>
                             <td>{{ movimiento.usuario.username }}</td>
                         </tr>
