@@ -30,3 +30,26 @@ class CrearUsuarioForm(UserCreationForm):
             "last_name": "Apellido",
             "email": "Correo electrónico",
         }
+
+
+class EditarUsuarioForm(forms.ModelForm):
+    rol = forms.ModelChoiceField(
+        queryset=Rol.objects.filter(
+            nombre__in=["Administrador", "Vendedor"]
+        ),
+        empty_label="Selecciona un rol",
+        label="Rol",
+    )
+
+    class Meta:
+        model = get_user_model()
+        fields = (
+            "first_name",
+            "last_name",
+            "email",
+        )
+        labels = {
+            "first_name": "Nombre",
+            "last_name": "Apellido",
+            "email": "Correo electrónico",
+        }

@@ -1,8 +1,11 @@
 {% extends "inventario/base.html" %}
+{% load static %}
 
 {% block title %}Usuarios Mundo Cartas{% endblock %}
 
 {% block content %}
+{% include "inventario/_mensajes.html" %}
+
 <div class="d-flex justify-content-between align-items-center
             flex-wrap gap-3 mb-4">
     <div>
@@ -61,12 +64,16 @@
                     <th>Nombre</th>
                     <th>Rol</th>
                     <th>Estado</th>
+                    <th class="text-end">Acciones</th>
                 </tr>
             </thead>
             <tbody>
                 {% for cuenta in usuarios %}
                     <tr>
-                        <td>{{ cuenta.username }}</td>
+                        <td>
+                            {{ cuenta.username }}
+                            {% if cuenta == user %}<span class="text-muted small">(tú)</span>{% endif %}
+                        </td>
                         <td>{{ cuenta.get_full_name|default:"—" }}</td>
                         <td>
                             {{ cuenta.perfil.rol.nombre|default:"Sin perfil asignado" }}
@@ -77,11 +84,50 @@
                             {% else %}
                                 <span class="badge bg-secondary">Inactivo</span>
                             {% endif %}
+
+                            {% if cuenta.perfil.debe_cambiar_password %}
+                                <span class="badge bg-warning text-dark">Contraseña temporal</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a href="{% url 'usuarios:editar' cuenta.id %}"
+                               class="btn btn-sm btn-outline-primary">
+                                Editar
+                            </a>
+
+                            {% if cuenta != user %}
+                            <a href="{% url 'usuarios:restablecer' cuenta.id %}"
+                               class="btn btn-sm btn-outline-secondary">
+                                Contraseña
+                            </a>
+
+                            {% if cuenta.is_active %}
+                            <form method="post"
+                                  action="{% url 'usuarios:desactivar' cuenta.id %}"
+                                  class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit"
+                                        class="btn btn-sm btn-outline-danger"
+                                        data-confirmar="¿Desactivar a {{ cuenta.username }}? No podrá iniciar sesión.">
+                                    Desactivar
+                                </button>
+                            </form>
+                            {% else %}
+                            <form method="post"
+                                  action="{% url 'usuarios:reactivar' cuenta.id %}"
+                                  class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-success">
+                                    Reactivar
+                                </button>
+                            </form>
+                            {% endif %}
+                            {% endif %}
                         </td>
                     </tr>
                 {% empty %}
                     <tr>
-                        <td colspan="4" class="text-center text-muted py-4">
+                        <td colspan="5" class="text-center text-muted py-4">
                             No hay usuarios registrados.
                         </td>
                     </tr>
@@ -92,4 +138,8 @@
 </div>
 
 {% include "inventario/_paginacion.html" %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'usuarios/js/usuarios.js' %}"></script>
 {% endblock %}

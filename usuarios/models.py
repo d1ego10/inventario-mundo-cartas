@@ -25,6 +25,10 @@ class Perfil(models.Model):
         Rol,
         on_delete=models.RESTRICT,
     )
+    debe_cambiar_password = models.BooleanField(
+        default=False,
+        help_text="Si está marcado, debe crear una contraseña nueva al iniciar sesión.",
+    )
 
     class Meta:
         verbose_name_plural = "Perfiles"

@@ -38,6 +38,10 @@
                     Hola, {{ user.username }}
                 </p>
 
+                <a href="{% url 'usuarios:cambiar_password' %}" class="mb-2">
+                    Cambiar contraseña
+                </a>
+
                 <form method="POST" action="{% url 'usuarios:logout' %}">
                     {% csrf_token %}
                     <button type="submit" class="btn btn-outline-light w-100">
