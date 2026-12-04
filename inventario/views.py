@@ -2,7 +2,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 
-from usuarios.models import Perfil
+from usuarios.permisos import es_administrador
 from .models import Categoria
 from .forms import CategoriaForm
 from django.db.models import Q, F, Sum
@@ -21,10 +21,7 @@ from .forms import ProveedorForm
 
 @login_required
 def inicio(request):
-    es_admin = request.user.is_superuser or Perfil.objects.filter(
-        user=request.user,
-        rol__nombre="Administrador"
-    ).exists()
+    es_admin = es_administrador(request.user)
 
     if es_admin:
         return redirect("reportes:panel")
@@ -32,10 +29,7 @@ def inicio(request):
     return redirect("ventas:nueva")
 
 def verificar_admin(request):
-    es_admin = request.user.is_superuser or Perfil.objects.filter(
-        user=request.user,
-        rol__nombre="Administrador"
-    ).exists()
+    es_admin = es_administrador(request.user)
 
     if not es_admin:
         raise PermissionDenied
@@ -91,10 +85,7 @@ def editar_categoria(request, pk):
 
 @login_required
 def detalle_producto(request, pk):
-    es_admin = request.user.is_superuser or Perfil.objects.filter(
-        user=request.user,
-        rol__nombre="Administrador"
-    ).exists()
+    es_admin = es_administrador(request.user)
 
     productos = Producto.objects.select_related("categoria")
 
@@ -249,10 +240,7 @@ def listar_movimientos(request):
     
 @login_required
 def listar_productos(request):
-    es_admin = Perfil.objects.filter(
-        user=request.user,
-        rol__nombre="Administrador"
-    ).exists()
+    es_admin = es_administrador(request.user)
 
     productos = Producto.objects.select_related("categoria")
 

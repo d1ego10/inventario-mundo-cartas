@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from .models import Perfil
+from .permisos import es_administrador
 from django.db import transaction
 from .forms import CrearUsuarioForm
 
@@ -37,12 +38,9 @@ def cerrar_sesion(request):
 
 @login_required
 def listar_usuarios(request):
-    es_administrador = Perfil.objects.filter(
-        user=request.user,
-        rol__nombre="Administrador",
-    ).exists()
+    es_admin = es_administrador(request.user)
 
-    if not es_administrador:
+    if not es_admin:
         raise PermissionDenied
 
     usuarios = (
@@ -60,12 +58,9 @@ def listar_usuarios(request):
     
 @login_required
 def crear_usuario(request):
-    es_administrador = Perfil.objects.filter(
-        user=request.user,
-        rol__nombre="Administrador",
-    ).exists()
+    es_admin = es_administrador(request.user)
 
-    if not es_administrador:
+    if not es_admin:
         raise PermissionDenied
 
     form = CrearUsuarioForm(

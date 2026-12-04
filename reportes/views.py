@@ -15,15 +15,12 @@ from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Table, TableStyle, Spacer
 
-from usuarios.models import Perfil
+from usuarios.permisos import es_administrador
 from inventario.models import Producto
 
 
 def verificar_admin(request):
-    es_admin = request.user.is_superuser or Perfil.objects.filter(
-        user=request.user,
-        rol__nombre="Administrador"
-    ).exists()
+    es_admin = es_administrador(request.user)
 
     if not es_admin:
         raise PermissionDenied

@@ -18,7 +18,7 @@
             <a href="{% url 'inventario:inicio' %}">Inicio</a>
 
             {% if user.is_authenticated %}
-                {% if user.perfil.rol.nombre == "Administrador" %}
+                {% if user.is_superuser or user.perfil.rol.nombre == "Administrador" %}
                     <a href="{% url 'inventario:categorias' %}">Categorías</a>
                     <a href="{% url 'inventario:proveedores' %}">Proveedores</a>
                     <a href="{% url 'inventario:mercaderia' %}">Mercadería</a>
@@ -27,7 +27,7 @@
                     <a href="{% url 'usuarios:listar' %}">Usuarios</a>
                 {% endif %}
 
-                {% if user.perfil.rol.nombre == "Vendedor" or user.perfil.rol.nombre == "Administrador" %}
+                {% if user.is_superuser or user.perfil.rol.nombre == "Vendedor" or user.perfil.rol.nombre == "Administrador" %}
                     <a href="{% url 'inventario:productos' %}">Productos</a>
                     <a href="{% url 'ventas:nueva' %}">Nueva venta</a>
                     <a href="{% url 'ventas:historial' %}">Historial de ventas</a>

@@ -7,16 +7,13 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import F
 
-from usuarios.models import Perfil
+from usuarios.permisos import es_administrador, puede_vender
 from inventario.models import Producto, MovimientoInventario
 from .models import Venta, DetalleVenta
 
 # Create your views here.
 def verificar_vendedor(request):
-    permitido = Perfil.objects.filter(
-        user=request.user,
-        rol__nombre__in=["Administrador", "Vendedor"]
-    ).exists()
+    permitido = puede_vender(request.user)
 
     if not permitido:
         raise PermissionDenied
@@ -212,10 +209,7 @@ def confirmar_venta(request):
 def historial_ventas(request):
     verificar_vendedor(request)
 
-    es_admin = Perfil.objects.filter(
-        user=request.user,
-        rol__nombre="Administrador"
-    ).exists()
+    es_admin = es_administrador(request.user)
 
     ventas = Venta.objects.select_related("vendedor")
 
@@ -233,10 +227,7 @@ def historial_ventas(request):
 def detalle_venta(request, pk):
     verificar_vendedor(request)
 
-    es_admin = Perfil.objects.filter(
-        user=request.user,
-        rol__nombre="Administrador"
-    ).exists()
+    es_admin = es_administrador(request.user)
 
     ventas = Venta.objects.select_related("vendedor")
 
@@ -256,10 +247,7 @@ def detalle_venta(request, pk):
 @login_required
 @require_POST
 def anular_venta(request, pk):
-    es_admin = Perfil.objects.filter(
-        user=request.user,
-        rol__nombre="Administrador"
-    ).exists()
+    es_admin = es_administrador(request.user)
 
     if not es_admin:
         raise PermissionDenied
