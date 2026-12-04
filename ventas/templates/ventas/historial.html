@@ -1,4 +1,5 @@
 {% extends "inventario/base.html" %}
+{% load formato %}
 
 {% block title %}Historial de ventas{% endblock %}
 
@@ -67,7 +68,7 @@
             <td>{{ venta.id }}</td>
             <td>{{ venta.fecha|date:"d/m/Y H:i" }}</td>
             <td>{{ venta.vendedor.username }}</td>
-            <td>${{ venta.total }}</td>
+            <td>{{ venta.total|pesos }}</td>
             <td>
                 {% if venta.anulada %}
                     <span class="badge bg-danger">Anulada</span>

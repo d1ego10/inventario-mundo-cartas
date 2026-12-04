@@ -1,4 +1,5 @@
 {% extends "inventario/base.html" %}
+{% load formato %}
 {% load static %}
 
 {% block title %}Inicio/Mundo Cartas{% endblock %}
@@ -27,7 +28,7 @@
         <div class="card shadow-sm h-100">
             <div class="card-body">
                 <h6 class="text-muted">Ventas de hoy</h6>
-                <h2 class="mb-0">${{ ventas_hoy_total }}</h2>
+                <h2 class="mb-0">{{ ventas_hoy_total|pesos }}</h2>
                 <small class="text-muted">{{ ventas_hoy_cantidad }} venta{{ ventas_hoy_cantidad|pluralize }}</small>
             </div>
         </div>
@@ -37,7 +38,7 @@
         <div class="card shadow-sm h-100">
             <div class="card-body">
                 <h6 class="text-muted">Ventas del mes</h6>
-                <h2 class="mb-0">${{ ventas_mes_total }}</h2>
+                <h2 class="mb-0">{{ ventas_mes_total|pesos }}</h2>
                 <small class="text-muted">{{ ventas_mes_cantidad }} venta{{ ventas_mes_cantidad|pluralize }}</small>
             </div>
         </div>
@@ -117,7 +118,7 @@
                                 {% if venta.anulada %}
                                     <span class="badge bg-danger">Anulada</span>
                                 {% else %}
-                                    ${{ venta.total|floatformat:"0" }}
+                                    {{ venta.total|pesos }}
                                 {% endif %}
                             </td>
                         </tr>

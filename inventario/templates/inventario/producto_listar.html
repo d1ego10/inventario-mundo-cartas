@@ -1,4 +1,5 @@
 {% extends "inventario/base.html" %}
+{% load formato %}
 
 {% block title %}Productos{% endblock %}
 
@@ -115,14 +116,14 @@
             <td>{{ producto.categoria.nombre }}</td>
             <td>
                 {% if producto.descuento_activo and producto.descuento > 0 %}
-                    <del class="text-muted">${{ producto.precio }}</del>
+                    <del class="text-muted">{{ producto.precio|pesos }}</del>
                     <br>
-                    <strong>${{ producto.precio_final }}</strong>
+                    <strong>{{ producto.precio_final|pesos }}</strong>
                     <span class="badge bg-dark">
                         -{{ producto.descuento }}%
                     </span>
                 {% else %}
-                    ${{ producto.precio }}
+                    {{ producto.precio|pesos }}
                 {% endif %}
             </td>
                         <td>{{ producto.stock_actual }}</td>

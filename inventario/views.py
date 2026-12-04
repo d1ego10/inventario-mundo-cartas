@@ -85,14 +85,11 @@ def inicio(request):
         "valores": [fila["unidades"] for fila in mas_vendidos],
     }
 
-    def pesos(valor):
-        return f"{int(valor or 0):,}".replace(",", ".")
-
     return render(request, "inventario/inicio.html", {
         "ventas_hoy_cantidad": resumen_hoy["cantidad"],
-        "ventas_hoy_total": pesos(resumen_hoy["total"]),
+        "ventas_hoy_total": resumen_hoy["total"] or 0,
         "ventas_mes_cantidad": resumen_mes["cantidad"],
-        "ventas_mes_total": pesos(resumen_mes["total"]),
+        "ventas_mes_total": resumen_mes["total"] or 0,
         "total_productos": productos.count(),
         "total_alertas": alertas.count(),
         "alertas": alertas[:5],

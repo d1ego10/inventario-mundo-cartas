@@ -1,4 +1,5 @@
 {% extends "inventario/base.html" %}
+{% load formato %}
 
 {% block title %}Nueva venta{% endblock %}
 
@@ -68,14 +69,14 @@
 
                         <p class="mb-1">
                             {% if producto.descuento_activo and producto.descuento > 0 %}
-                                <del class="text-muted">${{ producto.precio }}</del>
+                                <del class="text-muted">{{ producto.precio|pesos }}</del>
                                 <span class="badge bg-dark">
                                     -{{ producto.descuento }}%
                                 </span>
                                 <br>
-                                <strong>Precio: ${{ producto.precio_final }}</strong>
+                                <strong>Precio: {{ producto.precio_final|pesos }}</strong>
                             {% else %}
-                                Precio: ${{ producto.precio }}
+                                Precio: {{ producto.precio|pesos }}
                             {% endif %}
                         </p>
 
@@ -136,7 +137,7 @@
                     <p class="mb-1">
                         {% if item.producto.descuento_activo and item.producto.descuento > 0 %}
                             <del class="text-muted">
-                                ${{ item.producto.precio }}
+                                {{ item.producto.precio|pesos }}
                             </del>
                             <span class="badge bg-dark">
                                 -{{ item.producto.descuento }}%
@@ -144,7 +145,7 @@
                             <br>
                         {% endif %}
 
-                        <strong>${{ item.producto.precio_final }} c/u</strong>
+                        <strong>{{ item.producto.precio_final|pesos }} c/u</strong>
                     </p>
 
                     <form method="post"
@@ -164,7 +165,7 @@
                         </button>
                     </form>
 
-                    <p>Subtotal: ${{ item.subtotal }}</p>
+                    <p>Subtotal: {{ item.subtotal|pesos }}</p>
 
                     <form method="post"
                           action="{% url 'ventas:quitar' item.producto.id %}">
@@ -181,7 +182,7 @@
                     </p>
                 {% endfor %}
 
-                <h4 class="mt-3">Total: ${{ total }}</h4>
+                <h4 class="mt-3">Total: {{ total|pesos }}</h4>
 
                 {% if items %}
                 <form method="post"
