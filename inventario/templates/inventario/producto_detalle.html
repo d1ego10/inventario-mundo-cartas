@@ -103,7 +103,7 @@
     <div class="card mb-4">
         <div class="card-body p-4">
 
-            <h4 class="mb-3">Historial de movimientos</h4>
+            <h4 class="mb-3">Últimos movimientos</h4>
 
             <div class="table-responsive">
                 <table class="table table-bordered table-hover">
@@ -122,7 +122,13 @@
                         {% for movimiento in movimientos %}
                         <tr>
                             <td>{{ movimiento.fecha|date:"d/m/Y H:i" }}</td>
-                            <td>{{ movimiento.get_tipo_display }}</td>
+                            <td>
+                                {% if movimiento.tipo == "ENTRADA" %}
+                                    <span class="badge bg-success">Entrada</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Salida</span>
+                                {% endif %}
+                            </td>
                             <td>{{ movimiento.cantidad }}</td>
                             <td>{{ movimiento.motivo }}</td>
                             <td>{{ movimiento.stock_resultante }}</td>
@@ -139,6 +145,19 @@
                     </tbody>
                 </table>
             </div>
+
+            {% if total_movimientos %}
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2">
+                <small class="text-muted">
+                    Mostrando {{ movimientos|length }} de {{ total_movimientos }} movimientos
+                </small>
+
+                <a href="{% url 'inventario:movimientos' %}?producto={{ producto.id }}"
+                   class="btn btn-sm btn-outline-primary">
+                    Ver todos los movimientos de este producto
+                </a>
+            </div>
+            {% endif %}
 
         </div>
     </div>

@@ -183,15 +183,18 @@ def detalle_producto(request, pk):
     producto = get_object_or_404(productos, pk=pk)
 
     movimientos = []
+    total_movimientos = 0
 
     if es_admin:
+        total_movimientos = producto.movimientos.count()
         movimientos = producto.movimientos.select_related(
-            "usuario"
-        ).order_by("-fecha", "-id")
+            "usuario", "proveedor"
+        ).order_by("-fecha", "-id")[:10]
 
     return render(request, "inventario/producto_detalle.html", {
         "producto": producto,
         "movimientos": movimientos,
+        "total_movimientos": total_movimientos,
         "es_admin": es_admin,
     })
 
@@ -325,12 +328,26 @@ def listar_movimientos(request):
     buscar = request.GET.get("buscar", "").strip()
     tipo = request.GET.get("tipo", "")
     proveedor = request.GET.get("proveedor", "")
+    producto = request.GET.get("producto", "")
 
     if buscar:
         movimientos = movimientos.filter(
             Q(producto__nombre__icontains=buscar) |
             Q(producto__sku__icontains=buscar)
         )
+
+    # Filtro exacto por producto (viene desde el detalle del producto)
+    producto_filtrado = None
+
+    if producto.isdigit():
+        producto_filtrado = Producto.objects.filter(pk=int(producto)).first()
+
+    if producto_filtrado:
+        movimientos = movimientos.filter(producto=producto_filtrado)
+
+    sin_producto = request.GET.copy()
+    sin_producto.pop("producto", None)
+    sin_producto.pop("page", None)
 
     if tipo in ("ENTRADA", "SALIDA"):
         movimientos = movimientos.filter(tipo=tipo)
@@ -355,6 +372,8 @@ def listar_movimientos(request):
         "buscar": buscar,
         "tipo_seleccionado": tipo,
         "proveedor_seleccionado": proveedor_id,
+        "producto_filtrado": producto_filtrado,
+        "parametros_sin_producto": sin_producto.urlencode(),
         "desde": desde,
         "hasta": hasta,
     })

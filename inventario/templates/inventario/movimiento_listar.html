@@ -12,7 +12,27 @@
     </a>
 </div>
 
+{% if producto_filtrado %}
+<div class="alert alert-info d-flex justify-content-between align-items-center py-2">
+    <span>
+        Filtrando por producto:
+        <a href="{% url 'inventario:producto_detalle' producto_filtrado.id %}">
+            <strong>{{ producto_filtrado.nombre }}</strong>
+        </a>
+        ({{ producto_filtrado.sku }})
+    </span>
+    <a href="?{{ parametros_sin_producto }}"
+       class="btn-close"
+       aria-label="Quitar filtro de producto"
+       title="Quitar filtro de producto"></a>
+</div>
+{% endif %}
+
 <form method="get" class="row g-2 mb-3">
+    {% if producto_filtrado %}
+    <input type="hidden" name="producto" value="{{ producto_filtrado.id }}">
+    {% endif %}
+
     <div class="col-md-3">
         <input type="text"
                name="buscar"
