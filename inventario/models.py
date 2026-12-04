@@ -68,6 +68,13 @@ class MovimientoInventario(models.Model):
         validators=[MinValueValidator(1)]
     )
     motivo = models.CharField(max_length=200)
+    proveedor = models.ForeignKey(
+        "Proveedor",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="movimientos"
+    )
     stock_resultante = models.PositiveIntegerField()
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL,

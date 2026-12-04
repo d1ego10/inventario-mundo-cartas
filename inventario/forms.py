@@ -87,11 +87,12 @@ class ProductoEditarForm(forms.ModelForm):
 class MovimientoForm(forms.ModelForm):
     class Meta:
         model = MovimientoInventario
-        fields = ["producto", "tipo", "cantidad", "motivo"]
+        fields = ["producto", "tipo", "proveedor", "cantidad", "motivo"]
 
         labels = {
             "producto": "Producto",
             "tipo": "Movimiento",
+            "proveedor": "Proveedor (solo entradas)",
             "cantidad": "Cantidad de unidades",
             "motivo": "Motivo / referencia",
         }
@@ -99,6 +100,7 @@ class MovimientoForm(forms.ModelForm):
         widgets = {
             "producto": forms.Select(attrs={"class": "form-select"}),
             "tipo": forms.Select(attrs={"class": "form-select"}),
+            "proveedor": forms.Select(attrs={"class": "form-select"}),
             "cantidad": forms.NumberInput(attrs={"class": "form-control"}),
             "motivo": forms.TextInput(attrs={"class": "form-control"}),
         }
@@ -114,6 +116,24 @@ class MovimientoForm(forms.ModelForm):
             lambda producto: f"{producto.nombre} - {producto.sku} "
                              f"(Stock: {producto.stock_actual})"
         )
+
+        self.fields["proveedor"].queryset = Proveedor.objects.filter(
+            activo=True
+        ).order_by("nombre")
+        self.fields["proveedor"].required = False
+
+    def clean(self):
+        cleaned_data = super().clean()
+        tipo = cleaned_data.get("tipo")
+        proveedor = cleaned_data.get("proveedor")
+
+        if tipo == "SALIDA" and proveedor:
+            self.add_error(
+                "proveedor",
+                "Las salidas no llevan proveedor."
+            )
+
+        return cleaned_data
 
 class ProveedorForm(forms.ModelForm):
     class Meta:

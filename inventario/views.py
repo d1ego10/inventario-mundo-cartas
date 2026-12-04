@@ -223,6 +223,7 @@ def registrar_movimiento(request):
                     tipo=tipo,
                     cantidad=cantidad,
                     motivo=motivo,
+                    proveedor=form.cleaned_data["proveedor"],
                     stock_resultante=producto.stock_actual,
                     usuario=request.user
                 )
@@ -239,7 +240,7 @@ def listar_movimientos(request):
     verificar_admin(request)
 
     movimientos = MovimientoInventario.objects.select_related(
-        "producto", "usuario"
+        "producto", "usuario", "proveedor"
     ).order_by("-fecha", "-id")
 
     return render(request, "inventario/movimiento_listar.html", {

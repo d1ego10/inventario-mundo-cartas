@@ -20,6 +20,7 @@
             <th>Tipo</th>
             <th>Cantidad</th>
             <th>Motivo</th>
+            <th>Proveedor</th>
             <th>Stock final</th>
             <th>Responsable</th>
         </tr>
@@ -39,12 +40,13 @@
             </td>
             <td>{{ movimiento.cantidad }}</td>
             <td>{{ movimiento.motivo }}</td>
+            <td>{{ movimiento.proveedor.nombre|default:"-" }}</td>
             <td>{{ movimiento.stock_resultante }}</td>
             <td>{{ movimiento.usuario.username }}</td>
         </tr>
         {% empty %}
         <tr>
-            <td colspan="7">
+            <td colspan="8">
                 No hay movimientos registrados.
             </td>
         </tr>
