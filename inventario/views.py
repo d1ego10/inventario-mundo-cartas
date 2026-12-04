@@ -2,11 +2,16 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 
+from datetime import timedelta
+
 from django.db import transaction
-from django.db.models import Q, F
+from django.db.models import Q, F, Sum, Count
+from django.db.models.functions import TruncDate
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from usuarios.permisos import es_administrador
+from ventas.models import Venta, DetalleVenta
 from .listados import paginar, filtrar_por_fechas
 from .models import Categoria, Producto, MovimientoInventario, Proveedor
 from .forms import (
@@ -24,10 +29,82 @@ from .forms import (
 def inicio(request):
     es_admin = es_administrador(request.user)
 
-    if es_admin:
-        return redirect("reportes:panel")
+    if not es_admin:
+        return redirect("ventas:nueva")
 
-    return redirect("ventas:nueva")
+    hoy = timezone.localdate()
+    inicio_mes = hoy.replace(day=1)
+    inicio_semana = hoy - timedelta(days=6)
+
+    ventas = Venta.objects.filter(anulada=False)
+
+    resumen_hoy = ventas.filter(fecha__date=hoy).aggregate(
+        cantidad=Count("id"),
+        total=Sum("total")
+    )
+    resumen_mes = ventas.filter(fecha__date__gte=inicio_mes).aggregate(
+        cantidad=Count("id"),
+        total=Sum("total")
+    )
+
+    productos = Producto.objects.filter(activo=True)
+    alertas = productos.filter(
+        stock_actual__lte=F("stock_minimo")
+    ).order_by("stock_actual", "nombre")
+
+    # Gráfico 1: monto vendido por día en los últimos 7 días
+    ventas_por_dia = (
+        ventas.filter(fecha__date__gte=inicio_semana)
+        .annotate(dia=TruncDate("fecha"))
+        .values("dia")
+        .annotate(total=Sum("total"))
+    )
+    total_por_dia = {
+        fila["dia"]: int(fila["total"] or 0) for fila in ventas_por_dia
+    }
+    dias = [inicio_semana + timedelta(days=i) for i in range(7)]
+
+    grafico_semana = {
+        "etiquetas": [dia.strftime("%d/%m") for dia in dias],
+        "valores": [total_por_dia.get(dia, 0) for dia in dias],
+    }
+
+    # Gráfico 2: top 5 productos más vendidos del mes (unidades)
+    mas_vendidos = (
+        DetalleVenta.objects.filter(
+            venta__anulada=False,
+            venta__fecha__date__gte=inicio_mes
+        )
+        .values("producto__nombre")
+        .annotate(unidades=Sum("cantidad"))
+        .order_by("-unidades", "producto__nombre")[:5]
+    )
+
+    grafico_top = {
+        "etiquetas": [fila["producto__nombre"] for fila in mas_vendidos],
+        "valores": [fila["unidades"] for fila in mas_vendidos],
+    }
+
+    def pesos(valor):
+        return f"{int(valor or 0):,}".replace(",", ".")
+
+    return render(request, "inventario/inicio.html", {
+        "ventas_hoy_cantidad": resumen_hoy["cantidad"],
+        "ventas_hoy_total": pesos(resumen_hoy["total"]),
+        "ventas_mes_cantidad": resumen_mes["cantidad"],
+        "ventas_mes_total": pesos(resumen_mes["total"]),
+        "total_productos": productos.count(),
+        "total_alertas": alertas.count(),
+        "alertas": alertas[:5],
+        "ultimas_ventas": Venta.objects.select_related(
+            "vendedor"
+        ).order_by("-fecha", "-id")[:5],
+        "ultimos_movimientos": MovimientoInventario.objects.select_related(
+            "producto"
+        ).order_by("-fecha", "-id")[:5],
+        "grafico_semana": grafico_semana,
+        "grafico_top": grafico_top,
+    })
 
 def verificar_admin(request):
     es_admin = es_administrador(request.user)

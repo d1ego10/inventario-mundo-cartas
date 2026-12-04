@@ -1,14 +1,200 @@
 {% extends "inventario/base.html" %}
+{% load static %}
 
 {% block title %}Inicio/Mundo Cartas{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'inventario/css/dashboard.css' %}">
+{% endblock %}
+
 {% block content %}
-<div class="card shadow-sm">
-    <div class="card-body">
-        <h1 class="h3">Sistema de Inventario Mundo Cartas</h1>
-        <p class="text-muted mb-0">
-            Gestión de productos y ventas presenciales.
-        </p>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-0">Panel de inicio</h1>
+        <p class="text-muted mb-0">Resumen general de Mundo Cartas.</p>
+    </div>
+
+    <div class="d-flex gap-2">
+        <a href="{% url 'ventas:nueva' %}" class="btn btn-primary">Nueva venta</a>
+        <a href="{% url 'inventario:mercaderia' %}" class="btn btn-outline-primary">Registrar mercadería</a>
+        <a href="{% url 'inventario:producto_crear' %}" class="btn btn-outline-secondary">Nuevo producto</a>
     </div>
 </div>
+
+{# Tarjetas de resumen #}
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Ventas de hoy</h6>
+                <h2 class="mb-0">${{ ventas_hoy_total }}</h2>
+                <small class="text-muted">{{ ventas_hoy_cantidad }} venta{{ ventas_hoy_cantidad|pluralize }}</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Ventas del mes</h6>
+                <h2 class="mb-0">${{ ventas_mes_total }}</h2>
+                <small class="text-muted">{{ ventas_mes_cantidad }} venta{{ ventas_mes_cantidad|pluralize }}</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Productos activos</h6>
+                <h2 class="mb-0">{{ total_productos }}</h2>
+                <a href="{% url 'inventario:productos' %}" class="small">Ver productos</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Alertas de stock</h6>
+                <h2 class="mb-0 {% if total_alertas %}text-danger{% endif %}">{{ total_alertas }}</h2>
+                <a href="{% url 'reportes:panel' %}" class="small">Ver reporte</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Gráficos #}
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h5 class="card-title">Ventas de los últimos 7 días</h5>
+                <div class="grafico-contenedor">
+                    <canvas id="graficoSemana"
+                            role="img"
+                            aria-label="Gráfico de barras con el monto vendido por día en los últimos 7 días"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h5 class="card-title">Más vendidos del mes</h5>
+                {% if grafico_top.valores %}
+                <div class="grafico-contenedor">
+                    <canvas id="graficoTop"
+                            role="img"
+                            aria-label="Gráfico de barras con los 5 productos más vendidos del mes"></canvas>
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">Aún no hay ventas este mes.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Tablas cortas #}
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="card-title mb-0">Últimas ventas</h5>
+                    <a href="{% url 'ventas:historial' %}" class="small">Ver todas</a>
+                </div>
+                <table class="table table-sm mb-0">
+                    <tbody>
+                        {% for venta in ultimas_ventas %}
+                        <tr>
+                            <td><a href="{% url 'ventas:detalle' venta.id %}">#{{ venta.id }}</a></td>
+                            <td>{{ venta.fecha|date:"d/m H:i" }}</td>
+                            <td>{{ venta.vendedor.username }}</td>
+                            <td class="text-end">
+                                {% if venta.anulada %}
+                                    <span class="badge bg-danger">Anulada</span>
+                                {% else %}
+                                    ${{ venta.total|floatformat:"0" }}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td class="text-muted">No hay ventas registradas.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="card-title mb-0">Stock bajo o agotado</h5>
+                    <a href="{% url 'reportes:panel' %}" class="small">Ver todos</a>
+                </div>
+                <table class="table table-sm mb-0">
+                    <tbody>
+                        {% for producto in alertas %}
+                        <tr>
+                            <td><a href="{% url 'inventario:producto_detalle' producto.id %}">{{ producto.nombre }}</a></td>
+                            <td class="text-end">
+                                {% if producto.stock_actual == 0 %}
+                                    <span class="badge bg-danger">Agotado</span>
+                                {% else %}
+                                    <span class="badge bg-warning text-dark">Quedan {{ producto.stock_actual }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td class="text-muted">Sin alertas de stock.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="card-title mb-0">Últimos movimientos</h5>
+                    <a href="{% url 'inventario:movimientos' %}" class="small">Ver todos</a>
+                </div>
+                <table class="table table-sm mb-0">
+                    <tbody>
+                        {% for movimiento in ultimos_movimientos %}
+                        <tr>
+                            <td>{{ movimiento.fecha|date:"d/m H:i" }}</td>
+                            <td>{{ movimiento.producto.nombre }}</td>
+                            <td class="text-end">
+                                {% if movimiento.tipo == "ENTRADA" %}
+                                    <span class="badge bg-success">+{{ movimiento.cantidad }}</span>
+                                {% else %}
+                                    <span class="badge bg-danger">-{{ movimiento.cantidad }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td class="text-muted">No hay movimientos.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{ grafico_semana|json_script:"datos-semana" }}
+{{ grafico_top|json_script:"datos-top" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<script src="{% static 'inventario/js/dashboard.js' %}"></script>
 {% endblock %}
