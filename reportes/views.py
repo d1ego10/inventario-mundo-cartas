@@ -29,16 +29,6 @@ def verificar_admin(request):
 @login_required
 def panel(request):
     verificar_admin(request)
-    return render(request, "reportes/panel.html", {
-    })
-
-
-
-
-
-@login_required
-def reportes(request):
-    verificar_admin(request)
 
     productos = Producto.objects.filter(activo=True)
 
@@ -54,7 +44,7 @@ def reportes(request):
 
     total_alertas = alertas.count()
 
-    return render(request, "inventario/reportes.html", {
+    return render(request, "reportes/panel.html", {
         "total_productos": total_productos,
         "total_unidades": total_unidades,
         "total_alertas": total_alertas,
