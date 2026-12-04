@@ -77,3 +77,14 @@ class MovimientoInventario(models.Model):
 
     def __str__(self):
         return f"{self.tipo} - {self.producto.nombre}"
+    
+    
+class Proveedor(models.Model):
+    nombre = models.CharField(max_length=100)
+    rut = models.CharField(max_length=12, unique=True)
+    telefono = models.CharField(max_length=20, blank=True)
+    correo = models.EmailField(blank=True)
+    activo = models.BooleanField(default=True)
+
+    def __str__(self):
+        return self.nombre

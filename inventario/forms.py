@@ -2,6 +2,7 @@ from django import forms
 from .models import Categoria
 from .models import Producto
 from .models import MovimientoInventario, Producto
+from .models import Proveedor
 
 class CategoriaForm(forms.ModelForm):
     class Meta:
@@ -114,3 +115,19 @@ class MovimientoForm(forms.ModelForm):
                              f"(Stock: {producto.stock_actual})"
         )
 
+class ProveedorForm(forms.ModelForm):
+    class Meta:
+        model = Proveedor
+        fields = ["nombre", "rut", "telefono", "correo", "activo"]
+
+    def clean_nombre(self):
+        nombre = self.cleaned_data["nombre"].strip()
+        if not nombre:
+            raise forms.ValidationError("El nombre no puede estar vacío.")
+        return nombre
+
+    def clean_rut(self):
+        rut = self.cleaned_data["rut"].strip().upper()
+        if "-" not in rut:
+            raise forms.ValidationError("Ingresa el RUT con guion, ej: 12345678-9")
+        return rut
