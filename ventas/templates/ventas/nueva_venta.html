@@ -174,78 +174,123 @@
 
     <!-- Carrito -->
     <div class="col-lg-4">
-        <div class="card">
-            <div class="card-body">
+        <div class="card carrito-panel">
 
-                <h4>Carrito</h4>
-
-                {% for item in items %}
-                <div class="border-bottom py-2">
-
-                    <strong>{{ item.producto.nombre }}</strong>
-
-                    <p class="mb-1">
-                        {% if item.producto.descuento_activo and item.producto.descuento > 0 %}
-                            <del class="text-muted">
-                                {{ item.producto.precio|pesos }}
-                            </del>
-                            <span class="badge bg-dark">
-                                -{{ item.producto.descuento }}%
-                            </span>
-                            <br>
-                        {% endif %}
-
-                        <strong>{{ item.producto.precio_final|pesos }} c/u</strong>
-                    </p>
-
-                    <form method="post"
-                          action="{% url 'ventas:actualizar' item.producto.id %}"
-                          class="d-flex gap-2 mb-2">
-                        {% csrf_token %}
-
-                        <input type="number"
-                               name="cantidad"
-                               value="{{ item.cantidad }}"
-                               min="1"
-                               class="form-control"
-                               style="width: 80px;">
-
-                        <button class="btn btn-sm btn-secondary">
-                            Actualizar
-                        </button>
-                    </form>
-
-                    <p>Subtotal: {{ item.subtotal|pesos }}</p>
-
-                    <form method="post"
-                          action="{% url 'ventas:quitar' item.producto.id %}">
-                        {% csrf_token %}
-                        <button class="btn btn-sm btn-outline-danger">
-                            Quitar
-                        </button>
-                    </form>
-
-                </div>
-                {% empty %}
-                    <p class="text-muted">
-                        Todavía no hay productos en el carrito.
-                    </p>
-                {% endfor %}
-
-                <h4 class="mt-3">Total: {{ total|pesos }}</h4>
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    Carrito
+                    {% if unidades %}
+                    <span class="badge bg-primary rounded-pill">{{ unidades }}</span>
+                    {% endif %}
+                </h5>
 
                 {% if items %}
-                <form method="post"
-                      action="{% url 'ventas:confirmar' %}">
+                <form method="post" action="{% url 'ventas:vaciar' %}">
                     {% csrf_token %}
-
-                    <button class="btn btn-success w-100">
-                        Confirmar venta
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit"
+                            class="btn btn-link btn-sm text-danger p-0"
+                            data-confirmar="¿Vaciar el carrito?">
+                        Vaciar
                     </button>
                 </form>
                 {% endif %}
-
             </div>
+
+            <div class="carrito-items">
+                {% for item in items %}
+                <div class="carrito-item">
+
+                    <div class="carrito-item-imagen">
+                        {% if item.producto.imagen %}
+                            <img src="{{ item.producto.imagen.url }}" alt="{{ item.producto.nombre }}">
+                        {% endif %}
+                    </div>
+
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="d-flex justify-content-between gap-2">
+                            <span class="carrito-item-nombre">{{ item.producto.nombre }}</span>
+
+                            <form method="post" action="{% url 'ventas:quitar' item.producto.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button type="submit"
+                                        class="btn-close carrito-quitar"
+                                        aria-label="Quitar {{ item.producto.nombre }}"
+                                        title="Quitar"></button>
+                            </form>
+                        </div>
+
+                        <small class="text-muted">
+                            {{ item.producto.precio_final|pesos }} c/u
+                            {% if item.producto.descuento_activo and item.producto.descuento > 0 %}
+                                <span class="badge bg-dark">-{{ item.producto.descuento }}%</span>
+                            {% endif %}
+                        </small>
+
+                        <div class="d-flex justify-content-between align-items-center mt-1">
+                            <div class="carrito-cantidad">
+                                <form method="post" action="{% url 'ventas:actualizar' item.producto.id %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <input type="hidden" name="cantidad" value="{{ item.cantidad|add:'-1' }}">
+                                    <button type="submit"
+                                            class="btn btn-outline-secondary btn-sm"
+                                            aria-label="Quitar una unidad"
+                                            {% if item.cantidad <= 1 %}disabled{% endif %}>−</button>
+                                </form>
+
+                                <form method="post" action="{% url 'ventas:actualizar' item.producto.id %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <input type="number"
+                                           name="cantidad"
+                                           value="{{ item.cantidad }}"
+                                           min="1"
+                                           max="{{ item.producto.stock_actual }}"
+                                           class="form-control form-control-sm text-center"
+                                           aria-label="Cantidad de {{ item.producto.nombre }}"
+                                           data-enviar-al-cambiar>
+                                </form>
+
+                                <form method="post" action="{% url 'ventas:actualizar' item.producto.id %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <input type="hidden" name="cantidad" value="{{ item.cantidad|add:'1' }}">
+                                    <button type="submit"
+                                            class="btn btn-outline-secondary btn-sm"
+                                            aria-label="Agregar una unidad"
+                                            {% if item.cantidad >= item.producto.stock_actual %}disabled{% endif %}>+</button>
+                                </form>
+                            </div>
+
+                            <strong>{{ item.subtotal|pesos }}</strong>
+                        </div>
+                    </div>
+
+                </div>
+                {% empty %}
+                <div class="text-center text-muted py-5 px-3">
+                    <p class="mb-1">El carrito está vacío.</p>
+                    <small>Escanea un producto o presiona "Agregar" en el catálogo.</small>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="card-footer bg-white carrito-resumen">
+                <div class="d-flex justify-content-between align-items-baseline mb-2">
+                    <span class="text-muted">Total</span>
+                    <span class="carrito-total">{{ total|pesos }}</span>
+                </div>
+
+                <form method="post" action="{% url 'ventas:confirmar' %}">
+                    {% csrf_token %}
+                    <button class="btn btn-success btn-lg w-100" {% if not items %}disabled{% endif %}>
+                        Confirmar venta
+                    </button>
+                </form>
+            </div>
+
         </div>
     </div>
 

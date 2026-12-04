@@ -107,6 +107,7 @@ def nueva_venta(request):
         "incluir_agotados": incluir_agotados,
         "items": items,
         "total": total,
+        "unidades": sum(item["cantidad"] for item in items),
         "buscar": buscar,
     })
 
@@ -206,14 +207,19 @@ def actualizar_carrito(request, pk):
     except ValueError:
         cantidad = 0
 
-    if cantidad <= 0 or cantidad > producto.stock_actual:
+    if cantidad <= 0:
         messages.error(request, "Cantidad no disponible.")
+    elif cantidad > producto.stock_actual:
+        messages.error(
+            request,
+            f"Solo hay {producto.stock_actual} unidades de {producto.nombre}."
+        )
     else:
         carrito = request.session.get("carrito", {})
         carrito[str(pk)] = cantidad
         request.session["carrito"] = carrito
 
-    return redirect("ventas:nueva")
+    return volver_a_nueva_venta(request)
 
 
 @login_required
@@ -225,7 +231,17 @@ def quitar_producto(request, pk):
     carrito.pop(str(pk), None)
     request.session["carrito"] = carrito
 
-    return redirect("ventas:nueva")
+    return volver_a_nueva_venta(request)
+
+
+@login_required
+@require_POST
+def vaciar_carrito(request):
+    verificar_vendedor(request)
+
+    request.session.pop("carrito", None)
+
+    return volver_a_nueva_venta(request)
 
 
 @login_required
