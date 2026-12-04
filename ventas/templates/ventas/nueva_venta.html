@@ -1,7 +1,12 @@
 {% extends "inventario/base.html" %}
+{% load static %}
 {% load formato %}
 
 {% block title %}Nueva venta{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'ventas/css/nueva_venta.css' %}">
+{% endblock %}
 
 {% block content %}
 
@@ -40,7 +45,7 @@
                 {% if buscar %}
                     Resultados para "{{ buscar }}"
                 {% else %}
-                    Productos disponibles
+                    Productos
                 {% endif %}
             </h4>
 
@@ -51,75 +56,120 @@
             {% endif %}
         </div>
 
-        <div class="row">
+        <!-- Filtros: categoría y agotados -->
+        <div class="catalogo-filtros d-flex flex-wrap align-items-center gap-2 mb-3">
+            <a href="?{{ parametros_sin_categoria }}"
+               class="btn btn-sm {% if not categoria_seleccionada %}btn-dark{% else %}btn-outline-dark{% endif %}">
+                Todas
+            </a>
+
+            {% for categoria in categorias %}
+            <a href="?{% if parametros_sin_categoria %}{{ parametros_sin_categoria }}&{% endif %}categoria={{ categoria.id }}"
+               class="btn btn-sm {% if categoria_seleccionada == categoria.id %}btn-dark{% else %}btn-outline-dark{% endif %}">
+                {{ categoria.nombre }}
+            </a>
+            {% endfor %}
+
+            <form method="get" class="ms-auto">
+                {% if buscar %}<input type="hidden" name="buscar" value="{{ buscar }}">{% endif %}
+                {% if categoria_seleccionada %}<input type="hidden" name="categoria" value="{{ categoria_seleccionada }}">{% endif %}
+
+                <div class="form-check mb-0">
+                    <input class="form-check-input"
+                           type="checkbox"
+                           name="agotados"
+                           value="si"
+                           id="incluirAgotados"
+                           data-enviar-al-cambiar
+                           {% if incluir_agotados %}checked{% endif %}>
+                    <label class="form-check-label small" for="incluirAgotados">
+                        Mostrar agotados
+                    </label>
+                </div>
+            </form>
+        </div>
+
+        <div class="row g-3">
             {% for producto in productos %}
-            <div class="col-md-6 mb-3">
-                <div class="card h-100">
-                    <div class="card-body">
+            <div class="col-sm-6 col-xl-4">
+                <div class="card h-100 producto-tarjeta">
 
-                        <h5>{{ producto.nombre }}</h5>
+                    <a href="{% url 'inventario:producto_detalle' producto.id %}"
+                       class="producto-tarjeta-imagen">
+                        {% if producto.imagen %}
+                            <img src="{{ producto.imagen.url }}" alt="{{ producto.nombre }}">
+                        {% else %}
+                            <span class="text-muted small">Sin imagen</span>
+                        {% endif %}
+                    </a>
 
-                        <p class="mb-1">
-                            {{ producto.variante }}
-                        </p>
+                    <div class="card-body d-flex flex-column p-3">
+                        <a href="{% url 'inventario:producto_detalle' producto.id %}"
+                           class="producto-tarjeta-nombre">
+                            {{ producto.nombre }}
+                        </a>
 
-                        <p class="mb-1">
-                            SKU: {{ producto.sku }}
-                        </p>
+                        <small class="text-muted">
+                            {% if producto.variante %}{{ producto.variante }} · {% endif %}{{ producto.sku }}
+                        </small>
 
-                        <p class="mb-1">
+                        <div class="my-2">
                             {% if producto.descuento_activo and producto.descuento > 0 %}
-                                <del class="text-muted">{{ producto.precio|pesos }}</del>
-                                <span class="badge bg-dark">
-                                    -{{ producto.descuento }}%
-                                </span>
-                                <br>
-                                <strong>Precio: {{ producto.precio_final|pesos }}</strong>
+                                <del class="text-muted small">{{ producto.precio|pesos }}</del>
+                                <span class="badge bg-dark">-{{ producto.descuento }}%</span>
+                                <div class="producto-tarjeta-precio">{{ producto.precio_final|pesos }}</div>
                             {% else %}
-                                Precio: {{ producto.precio|pesos }}
+                                <div class="producto-tarjeta-precio">{{ producto.precio|pesos }}</div>
                             {% endif %}
-                        </p>
+                        </div>
 
-                        <p>
-                            Stock: {{ producto.stock_actual }}
-                        </p>
+                        <div class="mb-2">
+                            {% if producto.stock_actual == 0 %}
+                                <span class="badge bg-danger">Agotado</span>
+                            {% elif producto.stock_actual <= producto.stock_minimo %}
+                                <span class="badge bg-warning text-dark">Quedan {{ producto.stock_actual }}</span>
+                            {% else %}
+                                <span class="badge bg-success">Stock: {{ producto.stock_actual }}</span>
+                            {% endif %}
+                        </div>
 
                         {% if producto.stock_actual > 0 %}
                         <form method="post"
-                              action="{% url 'ventas:agregar' producto.id %}">
+                              action="{% url 'ventas:agregar' producto.id %}"
+                              class="d-flex gap-2 mt-auto">
                             {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
 
-                            <div class="d-flex gap-2">
-                                <input type="number"
-                                       name="cantidad"
-                                       value="1"
-                                       min="1"
-                                       max="{{ producto.stock_actual }}"
-                                       class="form-control"
-                                       style="width: 80px;">
+                            <input type="number"
+                                   name="cantidad"
+                                   value="1"
+                                   min="1"
+                                   max="{{ producto.stock_actual }}"
+                                   class="form-control form-control-sm producto-tarjeta-cantidad"
+                                   aria-label="Cantidad">
 
-                                <button class="btn btn-primary">
-                                    Agregar
-                                </button>
-                            </div>
+                            <button class="btn btn-primary btn-sm flex-grow-1">
+                                Agregar
+                            </button>
                         </form>
-                        {% else %}
-                            <span class="badge bg-danger">
-                                Agotado
-                            </span>
                         {% endif %}
-
                     </div>
                 </div>
             </div>
             {% empty %}
+            <div class="col-12">
                 {% if buscar %}
-                    <p>No se encontraron productos para "{{ buscar }}".</p>
+                    <p class="text-muted">No se encontraron productos para "{{ buscar }}".</p>
+                {% elif categoria_seleccionada %}
+                    <p class="text-muted">No hay productos con stock en esta categoría.</p>
                 {% else %}
-                    <p>No hay productos registrados.</p>
+                    <p class="text-muted">No hay productos con stock.</p>
                 {% endif %}
+            </div>
             {% endfor %}
         </div>
+
+        {% include "inventario/_paginacion.html" %}
     </div>
 
     <!-- Carrito -->
@@ -201,4 +251,8 @@
 
 </div>
 
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'ventas/js/nueva_venta.js' %}"></script>
 {% endblock %}

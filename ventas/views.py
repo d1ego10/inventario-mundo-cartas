@@ -7,14 +7,17 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import F, Q
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from urllib.parse import urlencode
 
 from django.contrib.auth import get_user_model
 
 from usuarios.permisos import es_administrador, puede_vender
-from inventario.models import Producto, MovimientoInventario
+from inventario.models import Categoria, Producto, MovimientoInventario
 from inventario.listados import paginar, filtrar_por_fechas
 from .models import Venta, DetalleVenta
+
+PRODUCTOS_POR_PAGINA = 12
 
 # Create your views here.
 def verificar_vendedor(request):
@@ -24,15 +27,31 @@ def verificar_vendedor(request):
         raise PermissionDenied
 
 
+def volver_a_nueva_venta(request):
+    """Vuelve a Nueva venta en la misma página y con los mismos filtros."""
+    siguiente = request.POST.get("next", "")
+
+    if siguiente and url_has_allowed_host_and_scheme(
+        siguiente,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure()
+    ):
+        return redirect(siguiente)
+
+    return redirect("ventas:nueva")
+
+
 @login_required
 def nueva_venta(request):
     verificar_vendedor(request)
 
     productos = Producto.objects.filter(
         activo=True
-    ).order_by("nombre")
+    ).select_related("categoria").order_by("nombre")
 
     buscar = request.GET.get("buscar", "").strip()
+    categoria = request.GET.get("categoria", "")
+    incluir_agotados = request.GET.get("agotados") == "si"
 
     if buscar:
         productos = productos.filter(
@@ -40,6 +59,25 @@ def nueva_venta(request):
             Q(sku__icontains=buscar) |
             Q(codigo_barras__icontains=buscar)
         )
+
+    categoria_id = int(categoria) if categoria.isdigit() else None
+
+    if categoria_id:
+        productos = productos.filter(categoria_id=categoria_id)
+
+    if not incluir_agotados:
+        productos = productos.filter(stock_actual__gt=0)
+
+    pagina, parametros = paginar(request, productos, PRODUCTOS_POR_PAGINA)
+
+    # Parámetros para los botones de categoría (sin categoría ni página)
+    sin_categoria = request.GET.copy()
+    sin_categoria.pop("categoria", None)
+    sin_categoria.pop("page", None)
+
+    categorias = Categoria.objects.filter(
+        producto__activo=True
+    ).distinct().order_by("nombre")
 
     carrito = request.session.get("carrito", {})
     items = []
@@ -60,7 +98,13 @@ def nueva_venta(request):
         total += subtotal
 
     return render(request, "ventas/nueva_venta.html", {
-        "productos": productos,
+        "productos": pagina,
+        "pagina": pagina,
+        "parametros": parametros,
+        "categorias": categorias,
+        "categoria_seleccionada": categoria_id,
+        "parametros_sin_categoria": sin_categoria.urlencode(),
+        "incluir_agotados": incluir_agotados,
         "items": items,
         "total": total,
         "buscar": buscar,
@@ -145,7 +189,7 @@ def agregar_producto(request, pk):
         carrito[clave] = nueva_cantidad
         request.session["carrito"] = carrito
 
-    return redirect("ventas:nueva")
+    return volver_a_nueva_venta(request)
 
 
 @login_required
