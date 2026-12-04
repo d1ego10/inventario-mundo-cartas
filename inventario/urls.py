@@ -15,8 +15,5 @@ urlpatterns = [
     path("mercaderia/", views.registrar_movimiento, name="mercaderia"),
     path("movimientos/", views.listar_movimientos, name="movimientos"),
     path("productos/<int:pk>/", views.detalle_producto, name="producto_detalle"),
-    path("reportes/", views.reportes, name="reportes"),
-    path("reportes/excel/", views.exportar_excel, name="exportar_excel"),
-    path("reportes/pdf/", views.exportar_pdf, name="exportar_pdf"),
     path("productos/reactivar/<int:pk>/", views.reactivar_producto, name="producto_reactivar"),
 ]

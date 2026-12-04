@@ -4,5 +4,7 @@ from . import views
 app_name = "reportes"
 
 urlpatterns = [
-
+    path("", views.panel, name="panel"),
+    path("excel/", views.exportar_excel, name="exportar_excel"),
+    path("pdf/", views.exportar_pdf, name="exportar_pdf"),
 ]
