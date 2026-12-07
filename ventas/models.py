@@ -139,3 +139,22 @@ class SolicitudAnulacion(models.Model):
 
     def __str__(self):
         return f"Solicitud de anulación venta #{self.venta_id} ({self.estado})"
+
+
+class IntentoAprobacionFallido(models.Model):
+    """Contraseña de administrador incorrecta al intentar aprobar una anulación en el momento."""
+    vendedor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="intentos_aprobacion_fallidos"
+    )
+    venta = models.ForeignKey(
+        Venta,
+        on_delete=models.PROTECT,
+        related_name="intentos_aprobacion_fallidos"
+    )
+    usuario_ingresado = models.CharField(max_length=150, blank=True)
+    fecha = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Intento fallido de {self.vendedor} en venta #{self.venta_id}"

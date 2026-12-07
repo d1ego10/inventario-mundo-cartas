@@ -225,6 +225,12 @@
                           required></textarea>
             </div>
 
+            {% if aprobacion_bloqueada %}
+            <p class="small text-danger">
+                "Aprobar ahora" está bloqueado por hoy por intentos fallidos de contraseña.
+                La solicitud quedará pendiente para revisión.
+            </p>
+            {% else %}
             <details class="mb-3">
                 <summary>El administrador está aquí: aprobar ahora</summary>
 
@@ -250,6 +256,7 @@
                     Si lo dejas vacío, la solicitud queda pendiente para revisión.
                 </div>
             </details>
+            {% endif %}
 
             <button type="submit"
                     class="btn btn-warning"
@@ -259,6 +266,11 @@
         </form>
     </div>
 </div>
+{% elif not es_admin and not venta.anulada and solicitud_rechazada %}
+<p class="text-muted mt-4">
+    La solicitud de anulación fue rechazada por {{ solicitud_rechazada.revisada_por.username }}.
+    Para anular esta venta habla con el administrador.
+</p>
 {% elif not es_admin and not venta.anulada and not solicitud_pendiente and not es_de_hoy %}
 <p class="text-muted mt-4">
     Solo se puede solicitar anular ventas del mismo día. Para esta venta habla con el administrador.

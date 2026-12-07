@@ -35,6 +35,20 @@
 </div>
 {% endif %}
 
+{% if intentos_fallidos %}
+<div class="alert alert-danger">
+    <strong>Contraseña de administrador mal ingresada (últimos 7 días):</strong>
+    <ul class="mb-0">
+        {% for intento in intentos_fallidos %}
+        <li>
+            {{ intento.vendedor__username }}: {{ intento.cantidad }} intento{{ intento.cantidad|pluralize }} fallido{{ intento.cantidad|pluralize }},
+            el último el {{ intento.ultimo|date:"d/m/Y H:i:s" }}
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
 {# Tarjetas de resumen #}
 <div class="row g-3 mb-4">
     <div class="col-md-3">

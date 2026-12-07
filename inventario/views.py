@@ -5,13 +5,18 @@ from django.core.exceptions import PermissionDenied
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Q, F, Sum, Count
+from django.db.models import Q, F, Sum, Count, Max
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from usuarios.permisos import es_administrador
-from ventas.models import Venta, DetalleVenta, SolicitudAnulacion
+from ventas.models import (
+    Venta,
+    DetalleVenta,
+    SolicitudAnulacion,
+    IntentoAprobacionFallido,
+)
 from .listados import paginar, filtrar_por_fechas
 from .contacto import opciones_reposicion
 from .models import Categoria, Producto, MovimientoInventario, Proveedor
@@ -110,6 +115,14 @@ def inicio(request):
         "anulaciones_pendientes": SolicitudAnulacion.objects.filter(
             estado="PENDIENTE"
         ).count(),
+        # Contraseñas de administrador mal ingresadas por vendedores (7 días)
+        "intentos_fallidos": (
+            IntentoAprobacionFallido.objects
+            .filter(fecha__date__gte=inicio_semana)
+            .values("vendedor__username")
+            .annotate(cantidad=Count("id"), ultimo=Max("fecha"))
+            .order_by("-ultimo")
+        ),
     })
 
 def verificar_admin(request):

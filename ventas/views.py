@@ -17,9 +17,18 @@ from usuarios.permisos import es_administrador, puede_vender
 from inventario.models import Categoria, Producto, MovimientoInventario
 from inventario.listados import paginar, filtrar_por_fechas
 from inventario.templatetags.formato import pesos
-from .models import Venta, DetalleVenta, SolicitudAnulacion
+from .models import (
+    Venta,
+    DetalleVenta,
+    SolicitudAnulacion,
+    IntentoAprobacionFallido,
+)
 
 PRODUCTOS_POR_PAGINA = 12
+
+# Intentos fallidos de contraseña de administrador permitidos por día
+# antes de bloquear "aprobar ahora" para ese vendedor.
+MAX_INTENTOS_ADMIN = 3
 
 # Create your views here.
 def verificar_vendedor(request):
@@ -512,6 +521,13 @@ def ejecutar_anulacion(venta, usuario, motivo):
     )
 
 
+def intentos_fallidos_hoy(usuario):
+    return IntentoAprobacionFallido.objects.filter(
+        vendedor=usuario,
+        fecha__date=timezone.localdate(),
+    ).count()
+
+
 def redirigir_a_siguiente(request, por_defecto):
     siguiente = request.POST.get("next", "")
 
@@ -547,6 +563,9 @@ def detalle_venta(request, pk):
     solicitud_pendiente = next(
         (s for s in solicitudes if s.estado == "PENDIENTE"), None
     )
+    solicitud_rechazada = next(
+        (s for s in solicitudes if s.estado == "RECHAZADA"), None
+    )
 
     es_de_hoy = timezone.localdate(venta.fecha) == timezone.localdate()
 
@@ -555,6 +574,7 @@ def detalle_venta(request, pk):
         and venta.vendedor_id == request.user.id
         and not venta.anulada
         and not solicitud_pendiente
+        and not solicitud_rechazada
         and es_de_hoy
     )
 
@@ -564,7 +584,12 @@ def detalle_venta(request, pk):
         "es_admin": es_admin,
         "solicitudes": solicitudes,
         "solicitud_pendiente": solicitud_pendiente,
+        "solicitud_rechazada": solicitud_rechazada,
         "puede_solicitar": puede_solicitar,
+        "aprobacion_bloqueada": (
+            puede_solicitar
+            and intentos_fallidos_hoy(request.user) >= MAX_INTENTOS_ADMIN
+        ),
         "es_de_hoy": es_de_hoy,
         "ventas_siguientes": (
             ventas_siguientes(venta) if es_admin and solicitud_pendiente else []
@@ -628,6 +653,11 @@ def solicitar_anulacion(request, pk):
             error = "Esta venta ya fue anulada."
         elif venta.solicitudes_anulacion.filter(estado="PENDIENTE").exists():
             error = "Esta venta ya tiene una solicitud de anulación pendiente."
+        elif venta.solicitudes_anulacion.filter(estado="RECHAZADA").exists():
+            error = (
+                "La solicitud de anulación de esta venta fue rechazada. "
+                "Para anularla habla con el administrador."
+            )
         elif timezone.localdate(venta.fecha) != timezone.localdate():
             error = (
                 "Solo puedes solicitar anular ventas de hoy. "
@@ -645,6 +675,14 @@ def solicitar_anulacion(request, pk):
         administrador = None
 
         if usuario_admin or clave_admin:
+            if intentos_fallidos_hoy(request.user) >= MAX_INTENTOS_ADMIN:
+                messages.error(
+                    request,
+                    "\"Aprobar ahora\" está bloqueado por hoy por intentos fallidos. "
+                    "Envía la solicitud sin contraseña para que quede pendiente."
+                )
+                return redirect("ventas:detalle", pk=pk)
+
             administrador = authenticate(
                 request,
                 username=usuario_admin,
@@ -652,10 +690,22 @@ def solicitar_anulacion(request, pk):
             )
 
             if not administrador or not es_administrador(administrador):
+                IntentoAprobacionFallido.objects.create(
+                    vendedor=request.user,
+                    venta=venta,
+                    usuario_ingresado=usuario_admin[:150],
+                )
+                restantes = MAX_INTENTOS_ADMIN - intentos_fallidos_hoy(request.user)
+
+                if restantes > 0:
+                    aviso = f"Te quedan {restantes} intento(s) por hoy."
+                else:
+                    aviso = "\"Aprobar ahora\" quedó bloqueado por hoy."
+
                 messages.error(
                     request,
                     "Usuario o contraseña de administrador incorrectos. "
-                    "La solicitud no se envió."
+                    f"La solicitud no se envió. {aviso}"
                 )
                 return redirect("ventas:detalle", pk=pk)
 
