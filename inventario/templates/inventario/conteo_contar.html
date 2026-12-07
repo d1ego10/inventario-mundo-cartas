@@ -1,0 +1,143 @@
+{% extends "inventario/base.html" %}
+{% load static %}
+
+{% block title %}Conteo #{{ conteo.id }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'inventario/css/conteo.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h2 class="mb-0">Conteo #{{ conteo.id }} · {{ conteo.alcance }}</h2>
+        <small class="text-muted">
+            Iniciado el {{ conteo.fecha_inicio|date:"d/m/Y H:i:s" }} por {{ conteo.iniciado_por.username }}
+            {% if conteo.observacion %}· {{ conteo.observacion }}{% endif %}
+        </small>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'inventario:conteo_cerrar' conteo.id %}" class="btn btn-success">Revisar y cerrar</a>
+        <form method="POST" action="{% url 'inventario:conteo_cancelar' conteo.id %}"
+              data-confirmar="¿Cancelar este conteo? No se cambiará ningún stock.">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger">Cancelar conteo</button>
+        </form>
+    </div>
+</div>
+
+{% include "inventario/_mensajes.html" %}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form id="form-escaneo" class="row g-2 align-items-end"
+              data-url="{% url 'inventario:conteo_registrar' conteo.id %}">
+            {% csrf_token %}
+            <div class="col-md-6">
+                <label for="codigo-escaneo" class="form-label">Escanea o escribe el código de barras / SKU</label>
+                <input type="text" id="codigo-escaneo" class="form-control form-control-lg"
+                       autocomplete="off" autofocus>
+            </div>
+            <div class="col-md-2">
+                <label for="cantidad-escaneo" class="form-label">Cantidad</label>
+                <input type="number" id="cantidad-escaneo" class="form-control form-control-lg"
+                       value="1" min="1" step="1">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary btn-lg w-100">Sumar</button>
+            </div>
+            <div class="col-md-2 text-md-end">
+                <div class="fs-5">
+                    <span id="total-contados">{{ resumen.contados }}</span> / <span id="total-productos">{{ resumen.total }}</span>
+                </div>
+                <small class="text-muted">productos contados</small>
+            </div>
+        </form>
+        <div id="mensaje-escaneo" class="mt-2 small text-muted">
+            Cada lectura suma la cantidad indicada (normalmente 1). Para corregir, cambia el número en la tabla.
+        </div>
+    </div>
+</div>
+
+<div class="row g-2 align-items-center mb-2">
+    <div class="col-md-5">
+        <input type="search" id="filtro-texto" class="form-control" placeholder="Buscar en la lista por nombre, SKU o código">
+    </div>
+    <div class="col-md-3">
+        <select id="filtro-estado" class="form-select">
+            <option value="todos">Todos</option>
+            <option value="pendientes">Sin contar</option>
+            <option value="contados">Contados</option>
+            <option value="diferencia">Con diferencia</option>
+        </select>
+    </div>
+    <div class="col-md-4">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="mostrar-stock">
+            <label class="form-check-label" for="mostrar-stock">
+                Mostrar stock del sistema y diferencias
+            </label>
+        </div>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table id="tabla-conteo" class="table table-sm table-bordered align-middle ocultar-stock">
+        <thead class="table-dark">
+            <tr>
+                <th>Producto</th>
+                <th>SKU / Código</th>
+                <th>Categoría</th>
+                <th class="text-end col-stock">Stock sistema</th>
+                <th class="col-contado">Contado</th>
+                <th class="text-end col-stock">Diferencia</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for detalle in detalles %}
+            {% with producto=detalle.producto %}
+            <tr data-detalle="{{ detalle.id }}"
+                data-texto="{{ producto.nombre }} {{ producto.variante }} {{ producto.sku }} {{ producto.codigo_barras|default:'' }}"
+                data-contada="{% if detalle.contado %}{{ detalle.cantidad_contada }}{% endif %}"
+                data-diferencia="{% if detalle.contado %}{{ detalle.diferencia_actual }}{% endif %}">
+                <td>
+                    {{ producto.nombre }}
+                    {% if producto.variante or producto.idioma %}
+                    <small class="text-muted">
+                        {{ producto.variante }}{% if producto.variante and producto.idioma %} · {% endif %}{{ producto.get_idioma_display }}
+                    </small>
+                    {% endif %}
+                </td>
+                <td>
+                    {{ producto.sku }}
+                    {% if producto.codigo_barras %}<br><small class="text-muted">{{ producto.codigo_barras }}</small>{% endif %}
+                </td>
+                <td>{{ producto.categoria.ruta }}</td>
+                <td class="text-end col-stock celda-stock">{% if detalle.contado %}{{ detalle.stock_al_contar }}{% else %}{{ producto.stock_actual }}{% endif %}</td>
+                <td class="col-contado">
+                    <input type="number" class="form-control form-control-sm input-contado"
+                           min="0" step="1" data-detalle="{{ detalle.id }}"
+                           value="{% if detalle.contado %}{{ detalle.cantidad_contada }}{% endif %}"
+                           aria-label="Cantidad contada de {{ producto.nombre }}">
+                </td>
+                <td class="text-end col-stock celda-diferencia">{% if detalle.contado %}{{ detalle.diferencia_actual }}{% else %}—{% endif %}</td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-outline-secondary btn-quitar"
+                            data-detalle="{{ detalle.id }}">Quitar</button>
+                </td>
+            </tr>
+            {% endwith %}
+            {% empty %}
+            <tr>
+                <td colspan="7" class="text-center text-muted">No hay productos activos en {{ conteo.alcance }}.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'inventario/js/conteo.js' %}"></script>
+{% endblock %}

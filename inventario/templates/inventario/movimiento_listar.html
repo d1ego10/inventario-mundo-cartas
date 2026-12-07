@@ -119,6 +119,8 @@
                     {% if movimiento.venta.medio_pago %}
                         <small class="text-muted">· {{ movimiento.venta.get_medio_pago_display }}</small>
                     {% endif %}
+                {% elif movimiento.conteo_id %}
+                    <a href="{% url 'inventario:conteo_detalle' movimiento.conteo_id %}">{{ movimiento.motivo }}</a>
                 {% else %}
                     {{ movimiento.motivo }}
                 {% endif %}

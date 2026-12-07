@@ -146,6 +146,13 @@ class MovimientoInventario(models.Model):
         blank=True,
         related_name="movimientos"
     )
+    conteo = models.ForeignKey(
+        "ConteoInventario",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="movimientos"
+    )
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT
@@ -179,3 +186,110 @@ class Proveedor(models.Model):
 
     def __str__(self):
         return self.nombre
+
+
+class ConteoInventario(models.Model):
+    """Toma de inventario: se cuenta lo que hay en la tienda y se ajusta el stock."""
+    ESTADOS = [
+        ("EN_CURSO", "En curso"),
+        ("CERRADO", "Cerrado"),
+        ("CANCELADO", "Cancelado"),
+    ]
+
+    # Vacío = todo el inventario; si no, una sección o subcategoría
+    categoria = models.ForeignKey(
+        Categoria,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="conteos"
+    )
+    estado = models.CharField(max_length=10, choices=ESTADOS, default="EN_CURSO")
+    iniciado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="conteos_iniciados"
+    )
+    fecha_inicio = models.DateTimeField(auto_now_add=True)
+    cerrado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="conteos_cerrados"
+    )
+    fecha_cierre = models.DateTimeField(null=True, blank=True)
+    observacion = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["estado"],
+                condition=models.Q(estado="EN_CURSO"),
+                name="un_solo_conteo_en_curso",
+            ),
+        ]
+
+    @property
+    def alcance(self):
+        return self.categoria.ruta if self.categoria_id else "Todo el inventario"
+
+    def __str__(self):
+        return f"Conteo #{self.pk} - {self.alcance}"
+
+
+class DetalleConteo(models.Model):
+    conteo = models.ForeignKey(
+        ConteoInventario,
+        on_delete=models.PROTECT,
+        related_name="detalles"
+    )
+    producto = models.ForeignKey(
+        Producto,
+        on_delete=models.PROTECT,
+        related_name="conteos"
+    )
+    cantidad_contada = models.PositiveIntegerField(null=True, blank=True)
+    # Stock del sistema la última vez que se registró este producto:
+    # así una venta hecha después de contarlo no se toma como diferencia.
+    stock_al_contar = models.PositiveIntegerField(null=True, blank=True)
+    fecha_conteo = models.DateTimeField(null=True, blank=True)
+    contado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="productos_contados"
+    )
+    # Se guarda al cerrar: contado - stock del sistema
+    diferencia = models.IntegerField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["conteo", "producto"],
+                name="producto_una_vez_por_conteo",
+            ),
+        ]
+
+    @property
+    def contado(self):
+        return self.cantidad_contada is not None
+
+    @property
+    def diferencia_actual(self):
+        if self.diferencia is not None:
+            return self.diferencia
+        if not self.contado:
+            return None
+        return self.cantidad_contada - self.stock_al_contar
+
+    @property
+    def valor_diferencia(self):
+        diferencia = self.diferencia_actual
+        if not diferencia:
+            return 0
+        return diferencia * self.producto.precio_final
+
+    def __str__(self):
+        return f"{self.producto.nombre} en conteo #{self.conteo_id}"

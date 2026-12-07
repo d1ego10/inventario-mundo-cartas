@@ -2,7 +2,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.contrib import messages
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 
 from datetime import timedelta
 
@@ -22,7 +22,14 @@ from ventas.models import (
 from .listados import paginar, filtrar_por_fechas, filtrar_por_categoria
 from .contacto import opciones_reposicion
 from . import carga_masiva
-from .models import Categoria, Producto, MovimientoInventario, Proveedor
+from . import conteos
+from .models import (
+    Categoria,
+    Producto,
+    MovimientoInventario,
+    Proveedor,
+    ConteoInventario,
+)
 from .forms import (
     CategoriaForm,
     ProductoForm,
@@ -695,3 +702,209 @@ def cancelar_carga(request):
     verificar_admin(request)
     request.session.pop(SESION_CARGA, None)
     return redirect("inventario:producto_carga")
+
+
+# ------------------------------------------------------- toma de inventario
+
+@login_required
+def listar_conteos(request):
+    verificar_admin(request)
+
+    lista = ConteoInventario.objects.select_related(
+        "categoria__padre", "iniciado_por", "cerrado_por"
+    ).annotate(
+        total=Count("detalles"),
+        contados=Count("detalles", filter=Q(detalles__cantidad_contada__isnull=False)),
+        con_diferencia=Count(
+            "detalles",
+            filter=Q(detalles__diferencia__isnull=False) & ~Q(detalles__diferencia=0),
+        ),
+    ).order_by("-fecha_inicio")
+
+    pagina, parametros = paginar(request, lista)
+
+    return render(request, "inventario/conteo_listar.html", {
+        "conteos": pagina,
+        "parametros": parametros,
+        "en_curso": ConteoInventario.objects.filter(estado="EN_CURSO").first(),
+        "categorias": Categoria.objects.ordenadas(),
+    })
+
+
+@login_required
+@require_POST
+def iniciar_conteo(request):
+    verificar_admin(request)
+
+    categoria = None
+    categoria_id = request.POST.get("categoria")
+
+    if categoria_id:
+        categoria = get_object_or_404(Categoria, pk=categoria_id)
+
+    try:
+        conteo = conteos.iniciar_conteo(
+            categoria,
+            request.user,
+            request.POST.get("observacion", "").strip(),
+        )
+    except conteos.ErrorConteo as error:
+        messages.error(request, str(error))
+        return redirect("inventario:conteos")
+
+    return redirect("inventario:conteo_detalle", pk=conteo.pk)
+
+
+def detalles_ordenados(conteo):
+    return list(
+        conteo.detalles.select_related(
+            "producto__categoria__padre", "contado_por"
+        ).order_by(
+            "producto__categoria__padre__nombre",
+            "producto__categoria__nombre",
+            "producto__nombre",
+        )
+    )
+
+
+@login_required
+def detalle_conteo(request, pk):
+    verificar_admin(request)
+
+    conteo = get_object_or_404(
+        ConteoInventario.objects.select_related("categoria__padre", "iniciado_por", "cerrado_por"),
+        pk=pk,
+    )
+    detalles = detalles_ordenados(conteo)
+
+    if conteo.estado == "EN_CURSO":
+        return render(request, "inventario/conteo_contar.html", {
+            "conteo": conteo,
+            "detalles": detalles,
+            "resumen": conteos.resumen_conteo(detalles),
+        })
+
+    # Cerrado o cancelado: primero los que tuvieron diferencia
+    detalles.sort(key=lambda d: (not d.diferencia, d.diferencia is None))
+
+    return render(request, "inventario/conteo_detalle.html", {
+        "conteo": conteo,
+        "detalles": detalles,
+        "resumen": conteos.resumen_conteo(detalles),
+    })
+
+
+def datos_detalle(detalle):
+    return {
+        "id": detalle.pk,
+        "nombre": detalle.producto.nombre,
+        "sku": detalle.producto.sku,
+        "contada": detalle.cantidad_contada,
+        "diferencia": detalle.diferencia_actual,
+        "stock": detalle.stock_al_contar if detalle.contado else detalle.producto.stock_actual,
+    }
+
+
+@login_required
+@require_POST
+def registrar_conteo(request, pk):
+    """Lo llama el JS de la pantalla de conteo; responde JSON."""
+    verificar_admin(request)
+
+    conteo = get_object_or_404(ConteoInventario, pk=pk)
+
+    if conteo.estado != "EN_CURSO":
+        return JsonResponse({"ok": False, "error": "Este conteo ya no está en curso."}, status=400)
+
+    modo = request.POST.get("modo", "sumar")
+
+    try:
+        if request.POST.get("detalle"):
+            detalle = get_object_or_404(conteo.detalles, pk=request.POST["detalle"])
+        else:
+            detalle = conteos.buscar_detalle(conteo, request.POST.get("codigo", ""))
+
+        if modo == "quitar":
+            detalle = conteos.quitar_conteo(detalle)
+        else:
+            try:
+                cantidad = int(request.POST.get("cantidad", "1"))
+            except ValueError:
+                raise conteos.ErrorConteo("La cantidad tiene que ser un número entero.")
+
+            detalle = conteos.registrar_cantidad(
+                detalle, cantidad, sumar=(modo == "sumar"), usuario=request.user
+            )
+    except conteos.ErrorConteo as error:
+        return JsonResponse({"ok": False, "error": str(error)}, status=400)
+
+    contados = conteo.detalles.filter(cantidad_contada__isnull=False).count()
+
+    return JsonResponse({
+        "ok": True,
+        "detalle": datos_detalle(detalle),
+        "contados": contados,
+        "total": conteo.detalles.count(),
+    })
+
+
+@login_required
+def cerrar_conteo(request, pk):
+    verificar_admin(request)
+
+    conteo = get_object_or_404(
+        ConteoInventario.objects.select_related("categoria__padre"),
+        pk=pk,
+    )
+
+    if conteo.estado != "EN_CURSO":
+        return redirect("inventario:conteo_detalle", pk=conteo.pk)
+
+    if request.method == "POST":
+        try:
+            ajustes = conteos.cerrar_conteo(
+                conteo,
+                request.user,
+                no_contados_en_cero=request.POST.get("no_contados_en_cero") == "si",
+                observacion=request.POST.get("observacion", "").strip(),
+            )
+        except conteos.ErrorConteo as error:
+            messages.error(request, str(error))
+            return redirect("inventario:conteo_detalle", pk=conteo.pk)
+
+        messages.success(
+            request,
+            f"Conteo #{conteo.pk} cerrado. Se ajustó el stock de {ajustes} producto(s).",
+        )
+        return redirect("inventario:conteo_detalle", pk=conteo.pk)
+
+    detalles = detalles_ordenados(conteo)
+    movidos = conteos.movidos_despues_de_contar(conteo)
+
+    for detalle in detalles:
+        detalle.movido = detalle.pk in movidos
+
+    return render(request, "inventario/conteo_cerrar.html", {
+        "conteo": conteo,
+        "resumen": conteos.resumen_conteo(detalles),
+        "con_diferencia": [d for d in detalles if d.diferencia_actual],
+        "no_contados": [d for d in detalles if not d.contado],
+        "movidos": [d for d in detalles if d.movido],
+    })
+
+
+@login_required
+@require_POST
+def cancelar_conteo(request, pk):
+    verificar_admin(request)
+
+    conteo = get_object_or_404(ConteoInventario, pk=pk)
+
+    try:
+        conteos.cancelar_conteo(conteo, request.user, request.POST.get("observacion", "").strip())
+    except conteos.ErrorConteo as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, f"Conteo #{conteo.pk} cancelado. No se cambió ningún stock.")
+
+    return redirect("inventario:conteos")

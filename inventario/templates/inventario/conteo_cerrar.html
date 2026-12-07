@@ -1,0 +1,121 @@
+{% extends "inventario/base.html" %}
+{% load formato %}
+
+{% block title %}Cerrar conteo #{{ conteo.id }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="mb-0">Cerrar conteo #{{ conteo.id }} · {{ conteo.alcance }}</h2>
+    <a href="{% url 'inventario:conteo_detalle' conteo.id %}" class="btn btn-outline-secondary">Volver a contar</a>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+        <div class="card text-center"><div class="card-body">
+            <div class="fs-4">{{ resumen.contados }} / {{ resumen.total }}</div>
+            <small class="text-muted">productos contados</small>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-center"><div class="card-body">
+            <div class="fs-4">{{ resumen.con_diferencia }}</div>
+            <small class="text-muted">con diferencia</small>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-center border-danger"><div class="card-body">
+            <div class="fs-4 text-danger">-{{ resumen.faltan }} u.</div>
+            <small class="text-muted">faltan · {{ resumen.valor_faltante|pesos }}</small>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-center border-success"><div class="card-body">
+            <div class="fs-4 text-success">+{{ resumen.sobran }} u.</div>
+            <small class="text-muted">sobran · {{ resumen.valor_sobrante|pesos }}</small>
+        </div></div>
+    </div>
+</div>
+
+{% if movidos %}
+<div class="alert alert-warning">
+    <strong>Ojo:</strong> estos productos tuvieron ventas o movimientos después de contarlos.
+    Si el movimiento fue de unidades que ya habías contado, la diferencia puede no ser real: revisa o cuéntalos de nuevo.
+    <ul class="mb-0 mt-2">
+        {% for detalle in movidos %}
+        <li>{{ detalle.producto.nombre }} ({{ detalle.producto.sku }}), contado a las {{ detalle.fecha_conteo|date:"H:i:s" }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<h5>Ajustes que se harán</h5>
+<div class="table-responsive mb-4">
+    <table class="table table-sm table-bordered align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Producto</th>
+                <th>SKU</th>
+                <th class="text-end">Sistema</th>
+                <th class="text-end">Contado</th>
+                <th class="text-end">Diferencia</th>
+                <th class="text-end">Valor</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for detalle in con_diferencia %}
+            <tr class="{% if detalle.diferencia_actual < 0 %}table-danger{% else %}table-success{% endif %}">
+                <td>{{ detalle.producto.nombre }}</td>
+                <td>{{ detalle.producto.sku }}</td>
+                <td class="text-end">{{ detalle.stock_al_contar }}</td>
+                <td class="text-end">{{ detalle.cantidad_contada }}</td>
+                <td class="text-end fw-bold">{% if detalle.diferencia_actual > 0 %}+{% endif %}{{ detalle.diferencia_actual }}</td>
+                <td class="text-end">{{ detalle.valor_diferencia|pesos }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" class="text-center text-muted">Todo lo contado coincide con el sistema.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<form method="POST" class="card">
+    {% csrf_token %}
+    <div class="card-body">
+        {% if no_contados %}
+        <div class="mb-3">
+            <p class="mb-2">
+                <strong>{{ no_contados|length }} producto(s) sin contar.</strong>
+                Elige qué hacer con ellos:
+            </p>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="no_contados_en_cero" value="no" id="nc-no" checked>
+                <label class="form-check-label" for="nc-no">Dejarlos como están (no se cuentan en este conteo)</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="no_contados_en_cero" value="si" id="nc-si">
+                <label class="form-check-label" for="nc-si">No están en la tienda: dejar su stock en 0</label>
+            </div>
+            <details class="mt-2">
+                <summary>Ver productos sin contar</summary>
+                <ul class="mt-2">
+                    {% for detalle in no_contados %}
+                    <li>{{ detalle.producto.nombre }} ({{ detalle.producto.sku }}) · stock sistema {{ detalle.producto.stock_actual }}</li>
+                    {% endfor %}
+                </ul>
+            </details>
+        </div>
+        {% endif %}
+
+        <div class="mb-3">
+            <label for="cierre-observacion" class="form-label">Observación (opcional)</label>
+            <input type="text" name="observacion" id="cierre-observacion" class="form-control" maxlength="200"
+                   placeholder="Ej: faltantes revisados con cámaras">
+        </div>
+
+        <button type="submit" class="btn btn-success">Cerrar conteo y ajustar stock</button>
+        <small class="text-muted ms-2">Cada ajuste queda como movimiento "Ajuste por conteo #{{ conteo.id }}". No se borra nada.</small>
+    </div>
+</form>
+{% endblock %}

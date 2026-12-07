@@ -1,0 +1,99 @@
+{% extends "inventario/base.html" %}
+
+{% block title %}Toma de inventario{% endblock %}
+
+{% block content %}
+<h2 class="mb-3">Toma de inventario</h2>
+
+{% include "inventario/_mensajes.html" %}
+
+{% if en_curso %}
+<div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span>
+        Hay un conteo en curso: <strong>#{{ en_curso.id }} · {{ en_curso.alcance }}</strong>,
+        iniciado el {{ en_curso.fecha_inicio|date:"d/m/Y H:i:s" }} por {{ en_curso.iniciado_por.username }}.
+    </span>
+    <a href="{% url 'inventario:conteo_detalle' en_curso.id %}" class="btn btn-primary">Seguir contando</a>
+</div>
+{% else %}
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="card-title">Nuevo conteo</h5>
+        <p class="text-muted mb-3">
+            Cuenta lo que hay físicamente en la tienda. Al cerrar, las diferencias se ajustan
+            como movimientos "Ajuste por conteo". Lo ideal es contar con la tienda cerrada o sin ventas.
+        </p>
+        <form method="POST" action="{% url 'inventario:conteo_iniciar' %}" class="row g-2 align-items-end">
+            {% csrf_token %}
+            <div class="col-md-4">
+                <label for="conteo-categoria" class="form-label">Qué contar</label>
+                <select name="categoria" id="conteo-categoria" class="form-select">
+                    <option value="">Todo el inventario</option>
+                    {% for categoria in categorias %}
+                    <option value="{{ categoria.id }}">{% if categoria.padre_id %}↳ {% endif %}{{ categoria.ruta }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label for="conteo-observacion" class="form-label">Nota (opcional)</label>
+                <input type="text" name="observacion" id="conteo-observacion" class="form-control"
+                       maxlength="200" placeholder="Ej: conteo de fin de mes">
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100">Empezar conteo</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<h5>Historial</h5>
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>#</th>
+                <th>Qué se contó</th>
+                <th>Inicio</th>
+                <th>Cierre</th>
+                <th>Estado</th>
+                <th class="text-end">Contados</th>
+                <th class="text-end">Con diferencia</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for conteo in conteos %}
+            <tr>
+                <td>{{ conteo.id }}</td>
+                <td>{{ conteo.alcance }}</td>
+                <td>{{ conteo.fecha_inicio|date:"d/m/Y H:i:s" }}<br><small class="text-muted">{{ conteo.iniciado_por.username }}</small></td>
+                <td>
+                    {% if conteo.fecha_cierre %}
+                    {{ conteo.fecha_cierre|date:"d/m/Y H:i:s" }}<br><small class="text-muted">{{ conteo.cerrado_por.username }}</small>
+                    {% else %}—{% endif %}
+                </td>
+                <td>
+                    {% if conteo.estado == "EN_CURSO" %}
+                    <span class="badge bg-info text-dark">En curso</span>
+                    {% elif conteo.estado == "CERRADO" %}
+                    <span class="badge bg-success">Cerrado</span>
+                    {% else %}
+                    <span class="badge bg-secondary">Cancelado</span>
+                    {% endif %}
+                </td>
+                <td class="text-end">{{ conteo.contados }} / {{ conteo.total }}</td>
+                <td class="text-end">{% if conteo.estado == "CERRADO" %}{{ conteo.con_diferencia }}{% else %}—{% endif %}</td>
+                <td><a href="{% url 'inventario:conteo_detalle' conteo.id %}" class="btn btn-sm btn-outline-primary">Ver</a></td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="8" class="text-center text-muted">Todavía no hay conteos.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% include "inventario/_paginacion.html" %}
+{% endblock %}
