@@ -21,6 +21,7 @@ from ventas.models import (
 )
 from .listados import paginar, filtrar_por_fechas, filtrar_por_categoria
 from .contacto import opciones_reposicion
+from reportes import respaldos
 from . import carga_masiva
 from . import conteos
 from .models import (
@@ -47,6 +48,9 @@ def inicio(request):
 
     if not es_admin:
         return redirect("ventas:nueva")
+
+    # Copia de la base una vez al día, la primera vez que el admin entra
+    _, error_respaldo = respaldos.respaldo_automatico_seguro()
 
     hoy = timezone.localdate()
     inicio_mes = hoy.replace(day=1)
@@ -133,6 +137,8 @@ def inicio(request):
             .annotate(cantidad=Count("id"), ultimo=Max("fecha"))
             .order_by("-ultimo")
         ),
+        "respaldo": respaldos.estado_respaldos(),
+        "error_respaldo": error_respaldo,
     })
 
 def verificar_admin(request):

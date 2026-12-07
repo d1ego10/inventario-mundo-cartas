@@ -3,7 +3,7 @@ from django.shortcuts import render
 # Create your views here.
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponse
+from django.http import FileResponse, HttpResponse
 from django.utils import timezone
 
 from usuarios.permisos import es_administrador
@@ -11,6 +11,7 @@ from inventario.contacto import opciones_reposicion
 from .inventario import obtener_inventario
 from .exportar import generar_excel, generar_pdf
 from .catalogo import generar_catalogo
+from . import respaldos
 
 ALERTAS_EN_PANEL = 20
 
@@ -47,6 +48,7 @@ def panel(request):
         "secciones": inventario["secciones"],
         "alertas": alertas[:ALERTAS_EN_PANEL],
         "total_alertas": len(alertas),
+        "respaldo": respaldos.estado_respaldos(),
     })
 
 
@@ -105,3 +107,21 @@ def exportar_catalogo(request):
     )
 
     return respuesta
+
+
+@login_required
+def descargar_respaldo(request):
+    """Zip con la base de datos y las fotos, para guardarlo fuera del notebook."""
+    verificar_admin(request)
+
+    archivo = respaldos.generar_zip()
+    respaldos.registrar_descarga()
+
+    _, sufijo = fecha_generacion()
+
+    return FileResponse(
+        archivo,
+        as_attachment=True,
+        filename=f"respaldo_mundo_cartas_{sufijo}.zip",
+        content_type="application/zip",
+    )

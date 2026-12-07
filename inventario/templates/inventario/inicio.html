@@ -25,6 +25,26 @@
     </div>
 </div>
 
+{% if error_respaldo %}
+<div class="alert alert-danger">
+    <strong>No se pudo crear el respaldo automático de hoy:</strong> {{ error_respaldo }}
+</div>
+{% endif %}
+
+{% if respaldo.avisar %}
+<div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span>
+        {% if respaldo.ultima_descarga %}
+        Hace {{ respaldo.dias_sin_descarga }} días que no descargas un respaldo de los datos.
+        {% else %}
+        Todavía no has descargado ningún respaldo de los datos.
+        {% endif %}
+        Guárdalo fuera del notebook (pendrive o Drive).
+    </span>
+    <a href="{% url 'reportes:respaldo' %}" class="btn btn-sm btn-warning">Descargar respaldo</a>
+</div>
+{% endif %}
+
 {% if anulaciones_pendientes %}
 <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2">
     <span>

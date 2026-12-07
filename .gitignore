@@ -12,3 +12,6 @@ __pycache__/
 *.pyc
 # Ignorar archivos multimedia
 /media/
+
+# Respaldos automáticos de la base de datos
+/respaldos/
