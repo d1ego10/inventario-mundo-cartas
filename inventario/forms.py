@@ -252,6 +252,7 @@ class MovimientoForm(forms.ModelForm):
             activo=True
         ).order_by("nombre")
 
+        self.fields["producto"].empty_label = "— Elige un producto —"
         self.fields["producto"].label_from_instance = (
             lambda producto: f"{producto.nombre}"
                              f"{' (' + producto.get_idioma_display() + ')' if producto.idioma else ''}"

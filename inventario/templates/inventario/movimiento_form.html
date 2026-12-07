@@ -1,4 +1,5 @@
 {% extends "inventario/base.html" %}
+{% load static %}
 
 {% block title %}Registrar mercadería{% endblock %}
 
@@ -15,6 +16,21 @@
 
             <form method="post">
                 {% csrf_token %}
+
+                <div class="mb-3">
+                    <label class="form-label" for="buscar-producto">
+                        Buscar producto
+                    </label>
+                    <input type="text"
+                           id="buscar-producto"
+                           class="form-control"
+                           placeholder="Escanea el código de barras o escribe SKU / nombre y presiona Enter"
+                           autocomplete="off"
+                           autofocus>
+                    <div class="form-text" id="buscar-producto-ayuda">
+                        Filtra la lista de abajo. Con el lector de códigos se elige el producto solo.
+                    </div>
+                </div>
 
                 {{ form.as_p }}
 
@@ -35,4 +51,9 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+{{ productos_busqueda|json_script:"productos-busqueda" }}
+<script src="{% static 'inventario/js/movimiento_form.js' %}"></script>
 {% endblock %}

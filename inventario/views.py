@@ -341,8 +341,20 @@ def registrar_movimiento(request):
 
                 return redirect("inventario:movimientos")
 
+    # Datos para el buscador por SKU, código de barras o nombre
+    productos_busqueda = [
+        {
+            "id": producto.id,
+            "sku": producto.sku,
+            "codigo": producto.codigo_barras or "",
+            "nombre": producto.nombre,
+        }
+        for producto in form.fields["producto"].queryset
+    ]
+
     return render(request, "inventario/movimiento_form.html", {
-        "form": form
+        "form": form,
+        "productos_busqueda": productos_busqueda
     })
 
 
