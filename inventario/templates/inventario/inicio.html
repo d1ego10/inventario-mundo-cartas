@@ -25,6 +25,16 @@
     </div>
 </div>
 
+{% if anulaciones_pendientes %}
+<div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span>
+        Hay {{ anulaciones_pendientes }} solicitud{{ anulaciones_pendientes|pluralize:"es" }}
+        de anulación pendiente{{ anulaciones_pendientes|pluralize }} de revisión.
+    </span>
+    <a href="{% url 'ventas:solicitudes' %}" class="btn btn-sm btn-warning">Revisar</a>
+</div>
+{% endif %}
+
 {# Tarjetas de resumen #}
 <div class="row g-3 mb-4">
     <div class="col-md-3">

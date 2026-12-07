@@ -5,19 +5,19 @@ from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import F, Q
+from django.db.models import Exists, F, OuterRef, Q
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from urllib.parse import urlencode
 
-from django.contrib.auth import get_user_model
+from django.contrib.auth import authenticate, get_user_model
 
 from usuarios.permisos import es_administrador, puede_vender
 from inventario.models import Categoria, Producto, MovimientoInventario
 from inventario.listados import paginar, filtrar_por_fechas
 from inventario.templatetags.formato import pesos
-from .models import Venta, DetalleVenta
+from .models import Venta, DetalleVenta, SolicitudAnulacion
 
 PRODUCTOS_POR_PAGINA = 12
 
@@ -383,7 +383,14 @@ def historial_ventas(request):
 
     es_admin = es_administrador(request.user)
 
-    ventas = Venta.objects.select_related("vendedor")
+    ventas = Venta.objects.select_related("vendedor").annotate(
+        anulacion_pendiente=Exists(
+            SolicitudAnulacion.objects.filter(
+                venta=OuterRef("pk"),
+                estado="PENDIENTE",
+            )
+        )
+    )
 
     if not es_admin:
         ventas = ventas.filter(vendedor=request.user)
@@ -396,6 +403,8 @@ def historial_ventas(request):
         ventas = ventas.filter(anulada=False)
     elif estado == "anulada":
         ventas = ventas.filter(anulada=True)
+    elif estado == "pendiente":
+        ventas = ventas.filter(anulacion_pendiente=True)
 
     if medio_pago == "SIN_REGISTRAR":
         ventas = ventas.filter(medio_pago="")
@@ -433,6 +442,89 @@ def historial_ventas(request):
     })
 
 
+def ventas_siguientes(venta, limite=5):
+    """Ventas del mismo vendedor hechas después, el mismo día (para revisar cambios)."""
+    return (
+        Venta.objects
+        .filter(
+            vendedor_id=venta.vendedor_id,
+            fecha__gt=venta.fecha,
+            fecha__date=timezone.localdate(venta.fecha),
+        )
+        .prefetch_related("detalles__producto")
+        .order_by("fecha", "id")[:limite]
+    )
+
+
+def motivo_no_anulable(venta):
+    """Devuelve el motivo por el que no se puede anular, o None si se puede."""
+    if venta.anulada:
+        return "Esta venta ya fue anulada."
+
+    if venta.detalles.filter(producto__activo=False).exists():
+        return "No se puede anular la venta porque contiene productos desactivados."
+
+    return None
+
+
+def ejecutar_anulacion(venta, usuario, motivo):
+    """
+    Devuelve el stock, deja los movimientos enlazados y marca la venta como
+    anulada. Si había una solicitud pendiente, queda aprobada por "usuario".
+    Debe llamarse dentro de transaction.atomic() con la venta bloqueada.
+    """
+    ahora = timezone.now()
+
+    for detalle in venta.detalles.select_related("producto"):
+        producto = detalle.producto
+
+        Producto.objects.filter(pk=producto.pk).update(
+            stock_actual=F("stock_actual") + detalle.cantidad
+        )
+
+        producto.refresh_from_db()
+
+        MovimientoInventario.objects.create(
+            producto=producto,
+            tipo="ENTRADA",
+            cantidad=detalle.cantidad,
+            motivo=f"Anulación venta #{venta.id}: {motivo}",
+            stock_resultante=producto.stock_actual,
+            venta=venta,
+            usuario=usuario,
+        )
+
+    venta.anulada = True
+    venta.motivo_anulacion = motivo
+    venta.anulada_por = usuario
+    venta.fecha_anulacion = ahora
+    venta.save(update_fields=[
+        "anulada",
+        "motivo_anulacion",
+        "anulada_por",
+        "fecha_anulacion",
+    ])
+
+    venta.solicitudes_anulacion.filter(estado="PENDIENTE").update(
+        estado="APROBADA",
+        revisada_por=usuario,
+        fecha_revision=ahora,
+    )
+
+
+def redirigir_a_siguiente(request, por_defecto):
+    siguiente = request.POST.get("next", "")
+
+    if siguiente and url_has_allowed_host_and_scheme(
+        siguiente,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure()
+    ):
+        return redirect(siguiente)
+
+    return redirect(por_defecto)
+
+
 @login_required
 def detalle_venta(request, pk):
     verificar_vendedor(request)
@@ -448,10 +540,35 @@ def detalle_venta(request, pk):
 
     detalles = venta.detalles.select_related("producto")
 
+    solicitudes = venta.solicitudes_anulacion.select_related(
+        "solicitada_por", "revisada_por"
+    ).order_by("fecha_solicitud", "id")
+
+    solicitud_pendiente = next(
+        (s for s in solicitudes if s.estado == "PENDIENTE"), None
+    )
+
+    es_de_hoy = timezone.localdate(venta.fecha) == timezone.localdate()
+
+    puede_solicitar = (
+        not es_admin
+        and venta.vendedor_id == request.user.id
+        and not venta.anulada
+        and not solicitud_pendiente
+        and es_de_hoy
+    )
+
     return render(request, "ventas/detalle.html", {
         "venta": venta,
         "detalles": detalles,
         "es_admin": es_admin,
+        "solicitudes": solicitudes,
+        "solicitud_pendiente": solicitud_pendiente,
+        "puede_solicitar": puede_solicitar,
+        "es_de_hoy": es_de_hoy,
+        "ventas_siguientes": (
+            ventas_siguientes(venta) if es_admin and solicitud_pendiente else []
+        ),
     })
 
 @login_required
@@ -474,46 +591,196 @@ def anular_venta(request, pk):
             pk=pk
         )
 
-        if venta.anulada:
-            messages.error(request, "Esta venta ya fue anulada.")
+        error = motivo_no_anulable(venta)
+
+        if error:
+            messages.error(request, error)
             return redirect("ventas:detalle", pk=pk)
-##
-        if venta.detalles.filter(producto__activo=False).exists():
-            messages.error(
-                request,
-                "No se puede anular la venta porque contiene productos desactivados."
-            )
-            return redirect("ventas:detalle", pk=pk)
-##
-        for detalle in venta.detalles.select_related("producto"):
-            producto = detalle.producto
 
-            Producto.objects.filter(pk=producto.pk).update(
-                stock_actual=F("stock_actual") + detalle.cantidad
-            )
-
-            producto.refresh_from_db()
-
-            MovimientoInventario.objects.create(
-                producto=producto,
-                tipo="ENTRADA",
-                cantidad=detalle.cantidad,
-                motivo=f"Anulación venta #{venta.id}: {motivo}",
-                stock_resultante=producto.stock_actual,
-                venta=venta,
-                usuario=request.user,
-            )
-
-        venta.anulada = True
-        venta.motivo_anulacion = motivo
-        venta.anulada_por = request.user
-        venta.fecha_anulacion = timezone.now()
-        venta.save(update_fields=[
-            "anulada",
-            "motivo_anulacion",
-            "anulada_por",
-            "fecha_anulacion",
-        ])
+        ejecutar_anulacion(venta, request.user, motivo)
 
     messages.success(request, "Venta anulada correctamente.")
     return redirect("ventas:detalle", pk=pk)
+
+
+@login_required
+@require_POST
+def solicitar_anulacion(request, pk):
+    """
+    El vendedor pide anular una de sus ventas del día.
+    Si el administrador está presente, puede aprobarla en el momento
+    escribiendo su usuario y contraseña (sin cerrar la sesión del vendedor).
+    """
+    verificar_vendedor(request)
+
+    motivo = request.POST.get("motivo", "").strip()
+    usuario_admin = request.POST.get("admin_usuario", "").strip()
+    clave_admin = request.POST.get("admin_password", "")
+
+    with transaction.atomic():
+        venta = get_object_or_404(
+            Venta.objects.select_for_update(),
+            pk=pk,
+            vendedor=request.user,
+        )
+
+        if venta.anulada:
+            error = "Esta venta ya fue anulada."
+        elif venta.solicitudes_anulacion.filter(estado="PENDIENTE").exists():
+            error = "Esta venta ya tiene una solicitud de anulación pendiente."
+        elif timezone.localdate(venta.fecha) != timezone.localdate():
+            error = (
+                "Solo puedes solicitar anular ventas de hoy. "
+                "Para ventas anteriores habla con el administrador."
+            )
+        elif not motivo:
+            error = "Debes indicar el motivo de la anulación."
+        else:
+            error = None
+
+        if error:
+            messages.error(request, error)
+            return redirect("ventas:detalle", pk=pk)
+
+        administrador = None
+
+        if usuario_admin or clave_admin:
+            administrador = authenticate(
+                request,
+                username=usuario_admin,
+                password=clave_admin,
+            )
+
+            if not administrador or not es_administrador(administrador):
+                messages.error(
+                    request,
+                    "Usuario o contraseña de administrador incorrectos. "
+                    "La solicitud no se envió."
+                )
+                return redirect("ventas:detalle", pk=pk)
+
+            error = motivo_no_anulable(venta)
+
+            if error:
+                messages.error(request, error)
+                return redirect("ventas:detalle", pk=pk)
+
+        SolicitudAnulacion.objects.create(
+            venta=venta,
+            solicitada_por=request.user,
+            motivo=motivo,
+        )
+
+        if administrador:
+            ejecutar_anulacion(venta, administrador, motivo)
+
+    if administrador:
+        messages.success(
+            request,
+            f"Venta #{venta.id} anulada. Aprobada por {administrador.username}."
+        )
+    else:
+        messages.warning(
+            request,
+            f"Solicitud enviada. La venta #{venta.id} queda pendiente "
+            "hasta que el administrador la revise."
+        )
+
+    return redirect("ventas:detalle", pk=pk)
+
+
+@login_required
+def solicitudes_anulacion(request):
+    if not es_administrador(request.user):
+        raise PermissionDenied
+
+    estado = request.GET.get("estado", "PENDIENTE")
+
+    solicitudes = SolicitudAnulacion.objects.select_related(
+        "venta__vendedor", "solicitada_por", "revisada_por"
+    )
+
+    if estado in dict(SolicitudAnulacion.ESTADOS):
+        solicitudes = solicitudes.filter(estado=estado)
+
+    pagina, parametros = paginar(
+        request,
+        solicitudes.order_by("-fecha_solicitud", "-id"),
+    )
+
+    for solicitud in pagina:
+        solicitud.productos = solicitud.venta.detalles.select_related("producto")
+        solicitud.ventas_siguientes = ventas_siguientes(solicitud.venta)
+
+    return render(request, "ventas/solicitudes_anulacion.html", {
+        "solicitudes": pagina,
+        "pagina": pagina,
+        "parametros": parametros,
+        "estados": SolicitudAnulacion.ESTADOS,
+        "estado_seleccionado": estado,
+    })
+
+
+@login_required
+@require_POST
+def aprobar_solicitud(request, pk):
+    if not es_administrador(request.user):
+        raise PermissionDenied
+
+    with transaction.atomic():
+        solicitud = get_object_or_404(
+            SolicitudAnulacion.objects.select_for_update(),
+            pk=pk,
+        )
+        venta = Venta.objects.select_for_update().get(pk=solicitud.venta_id)
+
+        if solicitud.estado != "PENDIENTE":
+            messages.error(request, "Esta solicitud ya fue revisada.")
+            return redirigir_a_siguiente(request, "ventas:solicitudes")
+
+        error = motivo_no_anulable(venta)
+
+        if error:
+            messages.error(request, error)
+            return redirigir_a_siguiente(request, "ventas:solicitudes")
+
+        ejecutar_anulacion(venta, request.user, solicitud.motivo)
+
+    messages.success(request, f"Anulación de la venta #{venta.id} aprobada.")
+    return redirigir_a_siguiente(request, "ventas:solicitudes")
+
+
+@login_required
+@require_POST
+def rechazar_solicitud(request, pk):
+    if not es_administrador(request.user):
+        raise PermissionDenied
+
+    comentario = request.POST.get("comentario", "").strip()
+
+    with transaction.atomic():
+        solicitud = get_object_or_404(
+            SolicitudAnulacion.objects.select_for_update(),
+            pk=pk,
+        )
+
+        if solicitud.estado != "PENDIENTE":
+            messages.error(request, "Esta solicitud ya fue revisada.")
+            return redirigir_a_siguiente(request, "ventas:solicitudes")
+
+        solicitud.estado = "RECHAZADA"
+        solicitud.revisada_por = request.user
+        solicitud.fecha_revision = timezone.now()
+        solicitud.comentario_revision = comentario
+        solicitud.save(update_fields=[
+            "estado",
+            "revisada_por",
+            "fecha_revision",
+            "comentario_revision",
+        ])
+
+    messages.success(
+        request,
+        f"Solicitud rechazada. La venta #{solicitud.venta_id} sigue registrada."
+    )
+    return redirigir_a_siguiente(request, "ventas:solicitudes")

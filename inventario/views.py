@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from usuarios.permisos import es_administrador
-from ventas.models import Venta, DetalleVenta
+from ventas.models import Venta, DetalleVenta, SolicitudAnulacion
 from .listados import paginar, filtrar_por_fechas
 from .contacto import opciones_reposicion
 from .models import Categoria, Producto, MovimientoInventario, Proveedor
@@ -107,6 +107,9 @@ def inicio(request):
         ).order_by("-fecha", "-id")[:5],
         "grafico_semana": grafico_semana,
         "grafico_top": grafico_top,
+        "anulaciones_pendientes": SolicitudAnulacion.objects.filter(
+            estado="PENDIENTE"
+        ).count(),
     })
 
 def verificar_admin(request):

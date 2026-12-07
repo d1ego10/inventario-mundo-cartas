@@ -14,4 +14,20 @@ urlpatterns = [
     path("historial/", views.historial_ventas, name="historial"),
     path("historial/<int:pk>/", views.detalle_venta, name="detalle"),
     path("historial/<int:pk>/anular/", views.anular_venta, name="anular"),
+    path(
+        "historial/<int:pk>/solicitar-anulacion/",
+        views.solicitar_anulacion,
+        name="solicitar_anulacion",
+    ),
+    path("anulaciones/", views.solicitudes_anulacion, name="solicitudes"),
+    path(
+        "anulaciones/<int:pk>/aprobar/",
+        views.aprobar_solicitud,
+        name="aprobar_solicitud",
+    ),
+    path(
+        "anulaciones/<int:pk>/rechazar/",
+        views.rechazar_solicitud,
+        name="rechazar_solicitud",
+    ),
 ]

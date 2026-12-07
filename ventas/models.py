@@ -88,3 +88,54 @@ class DetalleVenta(models.Model):
 
     def __str__(self):
         return f"{self.producto.nombre} - {self.cantidad}"
+
+
+class SolicitudAnulacion(models.Model):
+    """
+    Un vendedor pide anular una venta y un administrador la aprueba o rechaza.
+    Nunca se borra: queda como registro de lo que pasó.
+    """
+    ESTADOS = [
+        ("PENDIENTE", "Pendiente"),
+        ("APROBADA", "Aprobada"),
+        ("RECHAZADA", "Rechazada"),
+    ]
+
+    venta = models.ForeignKey(
+        Venta,
+        on_delete=models.PROTECT,
+        related_name="solicitudes_anulacion"
+    )
+    solicitada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="anulaciones_solicitadas"
+    )
+    fecha_solicitud = models.DateTimeField(auto_now_add=True)
+    motivo = models.TextField()
+    estado = models.CharField(
+        max_length=10,
+        choices=ESTADOS,
+        default="PENDIENTE"
+    )
+    revisada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="anulaciones_revisadas"
+    )
+    fecha_revision = models.DateTimeField(null=True, blank=True)
+    comentario_revision = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["venta"],
+                condition=models.Q(estado="PENDIENTE"),
+                name="una_solicitud_pendiente_por_venta",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Solicitud de anulación venta #{self.venta_id} ({self.estado})"
