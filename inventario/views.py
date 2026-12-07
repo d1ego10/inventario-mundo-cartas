@@ -17,7 +17,7 @@ from ventas.models import (
     SolicitudAnulacion,
     IntentoAprobacionFallido,
 )
-from .listados import paginar, filtrar_por_fechas
+from .listados import paginar, filtrar_por_fechas, filtrar_por_categoria
 from .contacto import opciones_reposicion
 from .models import Categoria, Producto, MovimientoInventario, Proveedor
 from .forms import (
@@ -136,14 +136,19 @@ def verificar_admin(request):
 def listar_categorias(request):
     verificar_admin(request)
 
-    categorias = Categoria.objects.all()
+    categorias = Categoria.objects.ordenadas().annotate(
+        cantidad_productos=Count("producto", distinct=True)
+    )
 
     buscar = request.GET.get("buscar", "").strip()
 
     if buscar:
-        categorias = categorias.filter(nombre__icontains=buscar)
+        categorias = categorias.filter(
+            Q(nombre__icontains=buscar) |
+            Q(padre__nombre__icontains=buscar)
+        )
 
-    pagina, parametros = paginar(request, categorias.order_by("nombre"))
+    pagina, parametros = paginar(request, categorias)
 
     return render(request, "inventario/categoria_listar.html", {
         "categorias": pagina,
@@ -194,7 +199,9 @@ def editar_categoria(request, pk):
 def detalle_producto(request, pk):
     es_admin = es_administrador(request.user)
 
-    productos = Producto.objects.select_related("categoria", "proveedor")
+    productos = Producto.objects.select_related(
+        "categoria__padre", "proveedor"
+    )
 
     if not es_admin:
         productos = productos.filter(activo=True)
@@ -404,7 +411,7 @@ def listar_movimientos(request):
 def listar_productos(request):
     es_admin = es_administrador(request.user)
 
-    productos = Producto.objects.select_related("categoria")
+    productos = Producto.objects.select_related("categoria__padre")
 
     if not es_admin:
         productos = productos.filter(activo=True)
@@ -427,8 +434,7 @@ def listar_productos(request):
 
     categoria_id = int(categoria) if categoria.isdigit() else None
 
-    if categoria_id:
-        productos = productos.filter(categoria_id=categoria_id)
+    productos = filtrar_por_categoria(productos, categoria_id)
 
     if estado == "agotado":
         productos = productos.filter(
@@ -463,7 +469,7 @@ def listar_productos(request):
         "productos": pagina,
         "pagina": pagina,
         "parametros": parametros,
-        "categorias": Categoria.objects.all().order_by("nombre"),
+        "categorias": Categoria.objects.ordenadas(),
         "es_admin": es_admin,
         "buscar": buscar,
         "categoria_seleccionada": categoria_id,

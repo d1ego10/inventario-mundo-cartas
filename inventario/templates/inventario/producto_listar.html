@@ -33,7 +33,7 @@
             {% for categoria in categorias %}
             <option value="{{ categoria.id }}"
                 {% if categoria_seleccionada == categoria.id %}selected{% endif %}>
-                {{ categoria.nombre }}
+                {{ categoria }}
             </option>
             {% endfor %}
         </select>
@@ -126,7 +126,7 @@
                 {% if producto.edicion %}<div class="small text-muted">{{ producto.edicion }}</div>{% endif %}
             </td>
             <td>{{ producto.sku }}</td>
-            <td>{{ producto.categoria.nombre }}</td>
+            <td>{{ producto.categoria }}</td>
             <td>
                 {% if producto.descuento_activo and producto.descuento > 0 %}
                     <del class="text-muted">{{ producto.precio|pesos }}</del>

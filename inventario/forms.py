@@ -6,14 +6,51 @@ from .contacto import numero_whatsapp
 class CategoriaForm(forms.ModelForm):
     class Meta:
         model = Categoria
-        fields = ["nombre", "descripcion"]
+        fields = ["nombre", "padre", "descripcion"]
+        labels = {
+            "padre": "Sección",
+        }
+        help_texts = {
+            "padre": (
+                "Déjalo vacío si esta categoría es una sección (ej: TCG). "
+                "Elige una sección si es una subcategoría (ej: Pokémon dentro de TCG)."
+            ),
+        }
         widgets = {
             "nombre": forms.TextInput(attrs={"class": "form-control"}),
+            "padre": forms.Select(attrs={"class": "form-select"}),
             "descripcion": forms.Textarea(attrs={
                 "class": "form-control",
                 "rows": 3
             }),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # Solo dos niveles: la sección tiene que ser una categoría sin padre.
+        secciones = Categoria.objects.filter(padre__isnull=True)
+
+        if self.instance.pk:
+            secciones = secciones.exclude(pk=self.instance.pk)
+
+        self.fields["padre"].queryset = secciones.order_by("nombre")
+        self.fields["padre"].empty_label = "— Ninguna (es una sección) —"
+
+    def clean_padre(self):
+        padre = self.cleaned_data.get("padre")
+
+        if (
+            padre
+            and self.instance.pk
+            and self.instance.subcategorias.exists()
+        ):
+            raise forms.ValidationError(
+                "Esta categoría tiene subcategorías, así que no puede quedar "
+                "dentro de otra sección."
+            )
+
+        return padre
 
 def limpiar_codigo_barras(codigo):
     """Quita espacios y deja vacío como None (así no choca con unique)."""
@@ -122,6 +159,7 @@ class ProductoForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["categoria"].queryset = Categoria.objects.ordenadas()
         limitar_proveedores(self.fields["proveedor"], self.instance)
 
     def clean_codigo_barras(self):
@@ -179,6 +217,7 @@ class ProductoEditarForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["categoria"].queryset = Categoria.objects.ordenadas()
         limitar_proveedores(self.fields["proveedor"], self.instance)
 
     def clean_codigo_barras(self):

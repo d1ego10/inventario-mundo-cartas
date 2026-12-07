@@ -16,7 +16,7 @@
         <input type="text"
                name="buscar"
                class="form-control"
-               placeholder="Buscar por nombre"
+               placeholder="Buscar por nombre o sección"
                value="{{ buscar }}">
     </div>
 
@@ -30,6 +30,8 @@
     <thead>
         <tr>
             <th>Nombre</th>
+            <th>Sección</th>
+            <th>Productos</th>
             <th>Descripción</th>
             <th>Acciones</th>
         </tr>
@@ -37,7 +39,21 @@
     <tbody>
         {% for categoria in categorias %}
         <tr>
-            <td>{{ categoria.nombre }}</td>
+            <td>
+                {% if categoria.padre %}
+                    <span class="text-muted ps-3">↳</span> {{ categoria.nombre }}
+                {% else %}
+                    <strong>{{ categoria.nombre }}</strong>
+                {% endif %}
+            </td>
+            <td>
+                {% if categoria.padre %}
+                    {{ categoria.padre.nombre }}
+                {% else %}
+                    <span class="badge bg-dark">Sección</span>
+                {% endif %}
+            </td>
+            <td>{{ categoria.cantidad_productos }}</td>
             <td>{{ categoria.descripcion }}</td>
             <td>
                 <a href="{% url 'inventario:categoria_editar' categoria.id %}"
@@ -48,7 +64,7 @@
         </tr>
         {% empty %}
         <tr>
-            <td colspan="3">No hay categorías registradas.</td>
+            <td colspan="5">No hay categorías registradas.</td>
         </tr>
         {% endfor %}
     </tbody>

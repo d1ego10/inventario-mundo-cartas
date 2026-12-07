@@ -27,7 +27,7 @@
                     <p><strong>Variante:</strong> {{ producto.variante|default:"—" }}</p>
                     <p><strong>Idioma:</strong> {{ producto.get_idioma_display|default:"Sin indicar" }}</p>
                     <p><strong>Edición:</strong> {{ producto.edicion|default:"—" }}</p>
-                    <p><strong>Categoría:</strong> {{ producto.categoria.nombre }}</p>
+                    <p><strong>Categoría:</strong> {{ producto.categoria }}</p>
                     <p><strong>Unidad de venta:</strong> {{ producto.unidad_venta }}</p>
                     {% if producto.descuento_activo and producto.descuento > 0 %}
                         <p>

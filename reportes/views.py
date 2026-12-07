@@ -58,7 +58,7 @@ def exportar_excel(request):
 
     productos = Producto.objects.filter(
         activo=True
-    ).select_related("categoria").order_by("nombre")
+    ).select_related("categoria__padre").order_by("nombre")
 
     fecha = timezone.localtime()
 
@@ -85,7 +85,7 @@ def exportar_excel(request):
             producto.nombre,
             producto.variante,
             producto.sku,
-            producto.categoria.nombre,
+            producto.categoria.ruta,
             producto.unidad_venta,
             producto.precio,
             descuento,
@@ -113,7 +113,7 @@ def exportar_pdf(request):
 
     productos = Producto.objects.filter(
         activo=True
-    ).select_related("categoria").order_by("nombre")
+    ).select_related("categoria__padre").order_by("nombre")
 
     fecha = timezone.localtime()
 
@@ -153,7 +153,7 @@ def exportar_pdf(request):
             Paragraph(escape(producto.nombre), estilos["Normal"]),
             Paragraph(escape(producto.variante), estilos["Normal"]),
             Paragraph(escape(producto.sku), estilos["Normal"]),
-            Paragraph(escape(producto.categoria.nombre), estilos["Normal"]),
+            Paragraph(escape(producto.categoria.ruta), estilos["Normal"]),
             producto.unidad_venta,
             f"${producto.precio}",
             f"{descuento}%",

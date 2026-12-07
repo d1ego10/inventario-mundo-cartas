@@ -1,15 +1,55 @@
 from django.db import models
 from django.conf import settings
 from django.core.validators import MinValueValidator, MaxValueValidator
+from django.db.models.functions import Coalesce
 
 from decimal import Decimal, ROUND_HALF_UP
 # Create your models here.
+class CategoriaQuerySet(models.QuerySet):
+    def ordenadas(self):
+        """Cada sección seguida de sus subcategorías, en orden alfabético."""
+        return (
+            self.select_related("padre")
+            .annotate(nombre_seccion=Coalesce("padre__nombre", "nombre"))
+            .order_by(
+                "nombre_seccion",
+                models.F("padre").asc(nulls_first=True),
+                "nombre",
+            )
+        )
+
+
 class Categoria(models.Model):
     nombre = models.CharField(max_length=100, unique=True)
     descripcion = models.TextField(blank=True)
+    padre = models.ForeignKey(
+        "self",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="subcategorias",
+        verbose_name="sección"
+    )
+
+    objects = CategoriaQuerySet.as_manager()
+
+    @property
+    def es_seccion(self):
+        return self.padre_id is None
+
+    @property
+    def seccion(self):
+        """La sección a la que pertenece (ella misma si es una sección)."""
+        return self.padre if self.padre_id else self
+
+    @property
+    def ruta(self):
+        if self.padre_id:
+            return f"{self.padre.nombre} › {self.nombre}"
+        return self.nombre
 
     def __str__(self):
-        return self.nombre
+        return self.ruta
 
 
 class Producto(models.Model):

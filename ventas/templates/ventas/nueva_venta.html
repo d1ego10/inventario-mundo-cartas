@@ -63,10 +63,10 @@
                 Todas
             </a>
 
-            {% for categoria in categorias %}
-            <a href="?{% if parametros_sin_categoria %}{{ parametros_sin_categoria }}&{% endif %}categoria={{ categoria.id }}"
-               class="btn btn-sm {% if categoria_seleccionada == categoria.id %}btn-dark{% else %}btn-outline-dark{% endif %}">
-                {{ categoria.nombre }}
+            {% for seccion in secciones %}
+            <a href="?{% if parametros_sin_categoria %}{{ parametros_sin_categoria }}&{% endif %}categoria={{ seccion.id }}"
+               class="btn btn-sm {% if seccion_actual.id == seccion.id %}btn-dark{% else %}btn-outline-dark{% endif %}">
+                {{ seccion.nombre }}
             </a>
             {% endfor %}
 
@@ -98,6 +98,23 @@
                 </div>
             </form>
         </div>
+
+        {% if subcategorias %}
+        <!-- Subcategorías de la sección elegida -->
+        <div class="catalogo-subcategorias d-flex flex-wrap gap-2 mb-3">
+            <a href="?{% if parametros_sin_categoria %}{{ parametros_sin_categoria }}&{% endif %}categoria={{ seccion_actual.id }}"
+               class="btn btn-sm {% if categoria_seleccionada == seccion_actual.id %}btn-secondary{% else %}btn-outline-secondary{% endif %}">
+                Todo {{ seccion_actual.nombre }}
+            </a>
+
+            {% for subcategoria in subcategorias %}
+            <a href="?{% if parametros_sin_categoria %}{{ parametros_sin_categoria }}&{% endif %}categoria={{ subcategoria.id }}"
+               class="btn btn-sm {% if categoria_seleccionada == subcategoria.id %}btn-secondary{% else %}btn-outline-secondary{% endif %}">
+                {{ subcategoria.nombre }}
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
 
         <div class="row g-3">
             {% for producto in productos %}

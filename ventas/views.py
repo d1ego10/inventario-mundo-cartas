@@ -15,7 +15,11 @@ from django.contrib.auth import authenticate, get_user_model
 
 from usuarios.permisos import es_administrador, puede_vender
 from inventario.models import Categoria, Producto, MovimientoInventario
-from inventario.listados import paginar, filtrar_por_fechas
+from inventario.listados import (
+    paginar,
+    filtrar_por_fechas,
+    filtrar_por_categoria,
+)
 from inventario.templatetags.formato import pesos
 from .models import (
     Venta,
@@ -68,7 +72,7 @@ def nueva_venta(request):
 
     productos = Producto.objects.filter(
         activo=True
-    ).select_related("categoria").order_by("nombre")
+    ).select_related("categoria__padre").order_by("nombre")
 
     buscar = request.GET.get("buscar", "").strip()
     categoria = request.GET.get("categoria", "")
@@ -88,8 +92,8 @@ def nueva_venta(request):
 
     categoria_id = int(categoria) if categoria.isdigit() else None
 
-    if categoria_id:
-        productos = productos.filter(categoria_id=categoria_id)
+    # Si es una sección, incluye los productos de sus subcategorías
+    productos = filtrar_por_categoria(productos, categoria_id)
 
     if not incluir_agotados:
         productos = productos.filter(stock_actual__gt=0)
@@ -101,9 +105,34 @@ def nueva_venta(request):
     sin_categoria.pop("categoria", None)
     sin_categoria.pop("page", None)
 
-    categorias = Categoria.objects.filter(
-        producto__activo=True
-    ).distinct().order_by("nombre")
+    # Botones: secciones con productos activos (propios o de sus
+    # subcategorías) y, al elegir una sección, sus subcategorías.
+    ids_con_productos = set(
+        Categoria.objects.filter(producto__activo=True)
+        .values_list("id", flat=True)
+    )
+    todas = list(Categoria.objects.ordenadas())
+
+    secciones = [
+        c for c in todas
+        if c.es_seccion and (
+            c.id in ids_con_productos
+            or any(
+                s.padre_id == c.id and s.id in ids_con_productos
+                for s in todas
+            )
+        )
+    ]
+
+    seleccionada = next((c for c in todas if c.id == categoria_id), None)
+    seccion_actual = seleccionada.seccion if seleccionada else None
+
+    subcategorias = [
+        c for c in todas
+        if seccion_actual
+        and c.padre_id == seccion_actual.id
+        and c.id in ids_con_productos
+    ]
 
     carrito = request.session.get("carrito", {})
     items = []
@@ -127,7 +156,9 @@ def nueva_venta(request):
         "productos": pagina,
         "pagina": pagina,
         "parametros": parametros,
-        "categorias": categorias,
+        "secciones": secciones,
+        "subcategorias": subcategorias,
+        "seccion_actual": seccion_actual,
         "categoria_seleccionada": categoria_id,
         "parametros_sin_categoria": sin_categoria.urlencode(),
         "incluir_agotados": incluir_agotados,
