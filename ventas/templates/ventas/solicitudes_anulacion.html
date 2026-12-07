@@ -59,7 +59,7 @@
                 </p>
                 <p class="mb-1">
                     <strong>Productos:</strong>
-                    {% for detalle in solicitud.productos %}{{ detalle.cantidad }} × {{ detalle.producto.nombre }}{% if detalle.producto.variante %} ({{ detalle.producto.variante }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+                    {% for detalle in solicitud.productos %}{{ detalle.cantidad }} × {{ detalle.producto.nombre }}{% if detalle.producto.variante %} ({{ detalle.producto.variante }}){% endif %}{% if detalle.producto.idioma %} [{{ detalle.producto.get_idioma_display }}]{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
                 </p>
                 <p class="mb-1">
                     <strong>Solicitud:</strong>
@@ -85,7 +85,7 @@
                     <li>
                         <a href="{% url 'ventas:detalle' siguiente.id %}">#{{ siguiente.id }}</a>
                         {{ siguiente.fecha|date:"H:i:s" }}
-                        · {% for detalle in siguiente.detalles.all %}{{ detalle.cantidad }} × {{ detalle.producto.nombre }}{% if detalle.producto.variante %} ({{ detalle.producto.variante }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+                        · {% for detalle in siguiente.detalles.all %}{{ detalle.cantidad }} × {{ detalle.producto.nombre }}{% if detalle.producto.variante %} ({{ detalle.producto.variante }}){% endif %}{% if detalle.producto.idioma %} [{{ detalle.producto.get_idioma_display }}]{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
                         · {{ siguiente.total|pesos }}
                         {% if siguiente.anulada %}<span class="badge bg-danger">Anulada</span>{% endif %}
                     </li>

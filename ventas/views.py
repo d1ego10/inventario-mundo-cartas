@@ -72,14 +72,19 @@ def nueva_venta(request):
 
     buscar = request.GET.get("buscar", "").strip()
     categoria = request.GET.get("categoria", "")
+    idioma = request.GET.get("idioma", "")
     incluir_agotados = request.GET.get("agotados") == "si"
 
     if buscar:
         productos = productos.filter(
             Q(nombre__icontains=buscar) |
             Q(sku__icontains=buscar) |
-            Q(codigo_barras__icontains=buscar)
+            Q(codigo_barras__icontains=buscar) |
+            Q(edicion__icontains=buscar)
         )
+
+    if idioma in dict(Producto.IDIOMAS):
+        productos = productos.filter(idioma=idioma)
 
     categoria_id = int(categoria) if categoria.isdigit() else None
 
@@ -126,6 +131,8 @@ def nueva_venta(request):
         "categoria_seleccionada": categoria_id,
         "parametros_sin_categoria": sin_categoria.urlencode(),
         "incluir_agotados": incluir_agotados,
+        "idiomas": Producto.IDIOMAS,
+        "idioma_seleccionado": idioma,
         "items": items,
         "total": total,
         "medios_pago": Venta.MEDIOS_PAGO,

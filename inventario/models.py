@@ -13,8 +13,17 @@ class Categoria(models.Model):
 
 
 class Producto(models.Model):
+    IDIOMAS = [
+        ("ES", "Español"),
+        ("EN", "Inglés"),
+        ("JA", "Japonés"),
+        ("OTRO", "Otro"),
+    ]
+
     nombre = models.CharField(max_length=150)
     variante = models.CharField(max_length=100, blank=True)
+    idioma = models.CharField(max_length=10, choices=IDIOMAS, blank=True)
+    edicion = models.CharField(max_length=100, blank=True)
     descripcion = models.TextField(blank=True)
     sku = models.CharField(max_length=50, unique=True)
     codigo_barras = models.CharField(

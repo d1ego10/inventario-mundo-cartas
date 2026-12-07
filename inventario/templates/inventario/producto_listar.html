@@ -22,7 +22,7 @@
         <input type="text"
             name="buscar"
             class="form-control"
-            placeholder="Buscar por nombre o SKU"
+            placeholder="Buscar por nombre, SKU o edición"
             value="{{ buscar }}">
     </div>
 
@@ -35,6 +35,15 @@
                 {% if categoria_seleccionada == categoria.id %}selected{% endif %}>
                 {{ categoria.nombre }}
             </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <select name="idioma" class="form-select">
+            <option value="">Todos los idiomas</option>
+            {% for valor, nombre in idiomas %}
+            <option value="{{ valor }}" {% if idioma_seleccionado == valor %}selected{% endif %}>{{ nombre }}</option>
             {% endfor %}
         </select>
     </div>
@@ -111,7 +120,11 @@
     <tbody>
         {% for producto in productos %}
         <tr>
-            <td><a href="{% url 'inventario:producto_detalle' producto.id %}">{{ producto.nombre }}</a></td>
+            <td>
+                <a href="{% url 'inventario:producto_detalle' producto.id %}">{{ producto.nombre }}</a>
+                {% if producto.idioma %}<span class="badge bg-info text-dark">{{ producto.get_idioma_display }}</span>{% endif %}
+                {% if producto.edicion %}<div class="small text-muted">{{ producto.edicion }}</div>{% endif %}
+            </td>
             <td>{{ producto.sku }}</td>
             <td>{{ producto.categoria.nombre }}</td>
             <td>

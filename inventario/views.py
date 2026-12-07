@@ -413,12 +413,17 @@ def listar_productos(request):
     categoria = request.GET.get("categoria", "")
     estado = request.GET.get("estado", "")
     descuento = request.GET.get("descuento", "")
+    idioma = request.GET.get("idioma", "")
 
     if buscar:
         productos = productos.filter(
             Q(nombre__icontains=buscar) |
-            Q(sku__icontains=buscar)
+            Q(sku__icontains=buscar) |
+            Q(edicion__icontains=buscar)
         )
+
+    if idioma in dict(Producto.IDIOMAS):
+        productos = productos.filter(idioma=idioma)
 
     categoria_id = int(categoria) if categoria.isdigit() else None
 
@@ -464,6 +469,8 @@ def listar_productos(request):
         "categoria_seleccionada": categoria_id,
         "estado_seleccionado": estado,
         "descuento_seleccionado": descuento,
+        "idiomas": Producto.IDIOMAS,
+        "idioma_seleccionado": idioma,
     })
     
 

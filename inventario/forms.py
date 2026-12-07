@@ -72,6 +72,8 @@ class ProductoForm(forms.ModelForm):
         fields = [
             "nombre",
             "variante",
+            "idioma",
+            "edicion",
             "descripcion",
             "sku",
             "codigo_barras",
@@ -85,7 +87,9 @@ class ProductoForm(forms.ModelForm):
             "imagen",
         ]
         labels = {
-            "variante": "Variante o edición",
+            "variante": "Variante (color, tamaño, etc.)",
+            "idioma": "Idioma (opcional)",
+            "edicion": "Edición o set (opcional)",
             "proveedor": "Proveedor habitual (opcional)",
             "descripcion": "Descripción (opcional)",
             "sku": "Código SKU",
@@ -129,6 +133,8 @@ class ProductoEditarForm(forms.ModelForm):
         fields = [
             "nombre",
             "variante",
+            "idioma",
+            "edicion",
             "descripcion",
             "sku",
             "codigo_barras",
@@ -142,6 +148,9 @@ class ProductoEditarForm(forms.ModelForm):
             "imagen",
         ]
         labels = {
+            "variante": "Variante (color, tamaño, etc.)",
+            "idioma": "Idioma (opcional)",
+            "edicion": "Edición o set (opcional)",
             "descripcion": "Descripción (opcional)",
             "proveedor": "Proveedor habitual (opcional)",
             "codigo_barras": "Código de barras (opcional)",
@@ -205,7 +214,9 @@ class MovimientoForm(forms.ModelForm):
         ).order_by("nombre")
 
         self.fields["producto"].label_from_instance = (
-            lambda producto: f"{producto.nombre} - {producto.sku} "
+            lambda producto: f"{producto.nombre}"
+                             f"{' (' + producto.get_idioma_display() + ')' if producto.idioma else ''}"
+                             f" - {producto.sku} "
                              f"(Stock: {producto.stock_actual})"
         )
 

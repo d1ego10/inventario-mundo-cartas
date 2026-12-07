@@ -70,9 +70,19 @@
             </a>
             {% endfor %}
 
-            <form method="get" class="ms-auto">
+            <form method="get" class="ms-auto d-flex align-items-center gap-3">
                 {% if buscar %}<input type="hidden" name="buscar" value="{{ buscar }}">{% endif %}
                 {% if categoria_seleccionada %}<input type="hidden" name="categoria" value="{{ categoria_seleccionada }}">{% endif %}
+
+                <select name="idioma"
+                        class="form-select form-select-sm"
+                        aria-label="Idioma"
+                        data-enviar-al-cambiar>
+                    <option value="">Todos los idiomas</option>
+                    {% for valor, nombre in idiomas %}
+                    <option value="{{ valor }}" {% if idioma_seleccionado == valor %}selected{% endif %}>{{ nombre }}</option>
+                    {% endfor %}
+                </select>
 
                 <div class="form-check mb-0">
                     <input class="form-check-input"
@@ -110,7 +120,8 @@
                         </a>
 
                         <small class="text-muted">
-                            {% if producto.variante %}{{ producto.variante }} · {% endif %}{{ producto.sku }}
+                            {% if producto.idioma %}<span class="badge bg-info text-dark">{{ producto.get_idioma_display }}</span>{% endif %}
+                            {% if producto.edicion %}{{ producto.edicion }} · {% endif %}{% if producto.variante %}{{ producto.variante }} · {% endif %}{{ producto.sku }}
                         </small>
 
                         <div class="my-2">
@@ -209,7 +220,10 @@
 
                     <div class="flex-grow-1 min-w-0">
                         <div class="d-flex justify-content-between gap-2">
-                            <span class="carrito-item-nombre">{{ item.producto.nombre }}</span>
+                            <span class="carrito-item-nombre">
+                                {{ item.producto.nombre }}
+                                {% if item.producto.idioma %}<span class="badge bg-info text-dark">{{ item.producto.get_idioma_display }}</span>{% endif %}
+                            </span>
 
                             <form method="post" action="{% url 'ventas:quitar' item.producto.id %}">
                                 {% csrf_token %}
