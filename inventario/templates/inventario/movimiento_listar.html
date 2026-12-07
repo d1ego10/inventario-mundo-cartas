@@ -103,7 +103,7 @@
     <tbody>
         {% for movimiento in movimientos %}
         <tr>
-            <td>{{ movimiento.fecha|date:"d/m/Y H:i" }}</td>
+            <td>{{ movimiento.fecha|date:"d/m/Y H:i:s" }}</td>
             <td>{{ movimiento.producto.nombre }}</td>
             <td>
                 {% if movimiento.tipo == "ENTRADA" %}

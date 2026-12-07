@@ -24,6 +24,14 @@ class Venta(models.Model):
     )
     anulada = models.BooleanField(default=False)
     motivo_anulacion = models.TextField(blank=True)
+    anulada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="ventas_anuladas"
+    )
+    fecha_anulacion = models.DateTimeField(null=True, blank=True)
     medio_pago = models.CharField(
         max_length=20,
         choices=MEDIOS_PAGO,

@@ -78,7 +78,7 @@
         {% for venta in ventas %}
         <tr>
             <td>{{ venta.id }}</td>
-            <td>{{ venta.fecha|date:"d/m/Y H:i" }}</td>
+            <td>{{ venta.fecha|date:"d/m/Y H:i:s" }}</td>
             <td>{{ venta.vendedor.username }}</td>
             <td>{{ venta.total|pesos }}</td>
             <td>{{ venta.get_medio_pago_display|default:"Sin registrar" }}</td>

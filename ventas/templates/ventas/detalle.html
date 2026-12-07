@@ -14,7 +14,7 @@
 
 <div class="card mb-4">
     <div class="card-body">
-        <p><strong>Fecha:</strong> {{ venta.fecha|date:"d/m/Y H:i" }}</p>
+        <p><strong>Fecha:</strong> {{ venta.fecha|date:"d/m/Y H:i:s" }}</p>
         <p><strong>Vendedor:</strong> {{ venta.vendedor.username }}</p>
         <p><strong>Total:</strong> {{ venta.total|pesos }}</p>
         <p>
@@ -38,6 +38,15 @@
         </p>
 
         {% if venta.anulada %}
+            <p>
+                <strong>Anulada por:</strong>
+                {% if venta.anulada_por %}
+                    {{ venta.anulada_por.username }}
+                    el {{ venta.fecha_anulacion|date:"d/m/Y H:i:s" }}
+                {% else %}
+                    Sin registro
+                {% endif %}
+            </p>
             <p>
                 <strong>Motivo de anulación:</strong>
                 {{ venta.motivo_anulacion }}

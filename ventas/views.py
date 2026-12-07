@@ -7,6 +7,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import F, Q
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from urllib.parse import urlencode
 
@@ -438,7 +439,7 @@ def detalle_venta(request, pk):
 
     es_admin = es_administrador(request.user)
 
-    ventas = Venta.objects.select_related("vendedor")
+    ventas = Venta.objects.select_related("vendedor", "anulada_por")
 
     if not es_admin:
         ventas = ventas.filter(vendedor=request.user)
@@ -505,7 +506,14 @@ def anular_venta(request, pk):
 
         venta.anulada = True
         venta.motivo_anulacion = motivo
-        venta.save(update_fields=["anulada", "motivo_anulacion"])
+        venta.anulada_por = request.user
+        venta.fecha_anulacion = timezone.now()
+        venta.save(update_fields=[
+            "anulada",
+            "motivo_anulacion",
+            "anulada_por",
+            "fecha_anulacion",
+        ])
 
     messages.success(request, "Venta anulada correctamente.")
     return redirect("ventas:detalle", pk=pk)

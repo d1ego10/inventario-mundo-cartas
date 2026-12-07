@@ -115,7 +115,7 @@
                         {% for venta in ultimas_ventas %}
                         <tr>
                             <td><a href="{% url 'ventas:detalle' venta.id %}">#{{ venta.id }}</a></td>
-                            <td>{{ venta.fecha|date:"d/m H:i" }}</td>
+                            <td>{{ venta.fecha|date:"d/m H:i:s" }}</td>
                             <td>{{ venta.vendedor.username }}</td>
                             <td class="text-end">
                                 {% if venta.anulada %}
@@ -177,7 +177,7 @@
                     <tbody>
                         {% for movimiento in ultimos_movimientos %}
                         <tr>
-                            <td>{{ movimiento.fecha|date:"d/m H:i" }}</td>
+                            <td>{{ movimiento.fecha|date:"d/m H:i:s" }}</td>
                             <td>{{ movimiento.producto.nombre }}</td>
                             <td class="text-end">
                                 {% if movimiento.tipo == "ENTRADA" %}
