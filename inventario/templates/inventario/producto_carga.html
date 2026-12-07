@@ -1,0 +1,139 @@
+{% extends "inventario/base.html" %}
+{% load formato %}
+
+{% block title %}Carga masiva de productos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Carga masiva de productos</h2>
+    <a href="{% url 'inventario:productos' %}" class="btn btn-outline-secondary">Volver a productos</a>
+</div>
+
+{% include "inventario/_mensajes.html" %}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">1. Descarga la plantilla</h5>
+                <p class="card-text text-muted">
+                    Trae listas para elegir categoría, idioma y proveedor, y una hoja con instrucciones.
+                    Si el SKU ya existe, la fila actualiza ese producto.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'inventario:producto_carga_plantilla' %}" class="btn btn-outline-success">
+                        Plantilla vacía
+                    </a>
+                    <a href="{% url 'inventario:producto_carga_plantilla' %}?con=productos" class="btn btn-outline-success">
+                        Plantilla con los productos actuales
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">2. Sube el Excel lleno</h5>
+                <p class="card-text text-muted">
+                    Primero verás una vista previa. Nada se guarda hasta que confirmes.
+                </p>
+                <form method="POST" enctype="multipart/form-data" action="{% url 'inventario:producto_carga' %}">
+                    {% csrf_token %}
+                    <div class="input-group">
+                        <input type="file" name="archivo" accept=".xlsx" class="form-control" required>
+                        <button type="submit" class="btn btn-primary">Revisar archivo</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if carga %}
+<div class="card">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <strong>Vista previa:</strong> {{ carga.archivo }}
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <span class="badge bg-success">Crear: {{ resumen.crear }}</span>
+            <span class="badge bg-primary">Actualizar: {{ resumen.actualizar }}</span>
+            <span class="badge bg-secondary">Sin cambios: {{ resumen.sin_cambios }}</span>
+            <span class="badge bg-danger">Con errores: {{ resumen.error }}</span>
+        </div>
+    </div>
+
+    <div class="card-body">
+        {% if resumen.error %}
+        <div class="alert alert-warning">
+            Hay {{ resumen.error }} fila(s) con errores. Si confirmas, esas filas <strong>no se guardan</strong>.
+            Puedes corregir el Excel y subirlo de nuevo.
+        </div>
+        {% endif %}
+
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <form method="POST" action="{% url 'inventario:producto_carga_confirmar' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-success" {% if not por_guardar %}disabled{% endif %}>
+                    Confirmar y guardar {{ por_guardar }} producto(s)
+                </button>
+            </form>
+            <form method="POST" action="{% url 'inventario:producto_carga_cancelar' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger">Descartar</button>
+            </form>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Fila</th>
+                        <th>Acción</th>
+                        <th>SKU</th>
+                        <th>Nombre</th>
+                        <th>Categoría</th>
+                        <th class="text-end">Precio</th>
+                        <th class="text-end">Stock inicial</th>
+                        <th>Detalle</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in resultados %}
+                    <tr class="{% if r.accion == 'error' %}table-danger{% elif r.accion == 'sin_cambios' %}text-muted{% endif %}">
+                        <td>{{ r.numero }}</td>
+                        <td>
+                            {% if r.accion == "crear" %}
+                            <span class="badge bg-success">Crear</span>
+                            {% elif r.accion == "actualizar" %}
+                            <span class="badge bg-primary">Actualizar</span>
+                            {% elif r.accion == "sin_cambios" %}
+                            <span class="badge bg-secondary">Sin cambios</span>
+                            {% else %}
+                            <span class="badge bg-danger">Error</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ r.sku|default:"—" }}</td>
+                        <td>{{ r.nombre|default:"—" }}</td>
+                        <td>{{ r.categoria|default:"—" }}</td>
+                        <td class="text-end">{% if r.precio is not None %}{{ r.precio|pesos }}{% else %}—{% endif %}</td>
+                        <td class="text-end">{% if r.stock_inicial is not None %}{{ r.stock_inicial }}{% else %}—{% endif %}</td>
+                        <td>
+                            {% for error in r.errores %}
+                            <div class="text-danger">{{ error }}</div>
+                            {% endfor %}
+                            {% for aviso in r.avisos %}
+                            <div class="small text-muted">{{ aviso }}</div>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

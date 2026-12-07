@@ -8,12 +8,20 @@
     <h2>Productos</h2>
 
     {% if es_admin %}
-    <a href="{% url 'inventario:producto_crear' %}"
-       class="btn btn-primary">
-        Nuevo producto
-    </a>
+    <div class="d-flex gap-2 align-items-start">
+        <a href="{% url 'inventario:producto_carga' %}"
+           class="btn btn-outline-primary">
+            Carga masiva (Excel)
+        </a>
+        <a href="{% url 'inventario:producto_crear' %}"
+           class="btn btn-primary">
+            Nuevo producto
+        </a>
+    </div>
     {% endif %}
 </div>
+
+{% include "inventario/_mensajes.html" %}
 
 
 <form method="get" class="row g-2 mb-3">

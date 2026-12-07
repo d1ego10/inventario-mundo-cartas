@@ -1,6 +1,8 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.contrib import messages
+from django.http import HttpResponse
 
 from datetime import timedelta
 
@@ -19,6 +21,7 @@ from ventas.models import (
 )
 from .listados import paginar, filtrar_por_fechas, filtrar_por_categoria
 from .contacto import opciones_reposicion
+from . import carga_masiva
 from .models import Categoria, Producto, MovimientoInventario, Proveedor
 from .forms import (
     CategoriaForm,
@@ -603,3 +606,92 @@ def reactivar_proveedor(request, pk):
     return redirect("inventario:proveedores")
 
 
+
+
+SESION_CARGA = "carga_masiva"
+
+
+@login_required
+def plantilla_carga(request):
+    verificar_admin(request)
+
+    con_productos = request.GET.get("con") == "productos"
+    contenido = carga_masiva.generar_plantilla(con_productos=con_productos)
+    nombre = "productos_actuales" if con_productos else "plantilla_productos"
+
+    respuesta = HttpResponse(
+        contenido,
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    respuesta["Content-Disposition"] = (
+        f'attachment; filename="{nombre}_{timezone.localdate():%Y-%m-%d}.xlsx"'
+    )
+    return respuesta
+
+
+@login_required
+def carga_productos(request):
+    verificar_admin(request)
+
+    if request.method == "POST":
+        archivo = request.FILES.get("archivo")
+
+        if not archivo:
+            messages.error(request, "Elige un archivo Excel para subir.")
+            return redirect("inventario:producto_carga")
+
+        try:
+            filas = carga_masiva.leer_archivo(archivo)
+        except carga_masiva.ErrorArchivo as error:
+            request.session.pop(SESION_CARGA, None)
+            messages.error(request, str(error))
+            return redirect("inventario:producto_carga")
+
+        request.session[SESION_CARGA] = {"archivo": archivo.name, "filas": filas}
+        return redirect("inventario:producto_carga")
+
+    carga = request.session.get(SESION_CARGA)
+    contexto = {"carga": carga}
+
+    # La vista previa se calcula de nuevo cada vez: refleja los datos de ahora
+    if carga:
+        resultados, resumen = carga_masiva.validar_filas(carga["filas"])
+        contexto.update({
+            "resultados": resultados,
+            "resumen": resumen,
+            "por_guardar": resumen["crear"] + resumen["actualizar"],
+        })
+
+    return render(request, "inventario/producto_carga.html", contexto)
+
+
+@login_required
+@require_POST
+def confirmar_carga(request):
+    verificar_admin(request)
+
+    carga = request.session.get(SESION_CARGA)
+
+    if not carga:
+        messages.error(request, "No hay ninguna carga pendiente. Sube el archivo de nuevo.")
+        return redirect("inventario:producto_carga")
+
+    # Se valida otra vez justo antes de guardar
+    resultados, resumen = carga_masiva.validar_filas(carga["filas"])
+    creados, actualizados = carga_masiva.aplicar_carga(resultados, request.user)
+    request.session.pop(SESION_CARGA, None)
+
+    texto = f"Carga masiva lista: {creados} producto(s) creado(s) y {actualizados} actualizado(s)."
+    if resumen["error"]:
+        texto += f" {resumen['error']} fila(s) con errores no se guardaron."
+    messages.success(request, texto)
+
+    return redirect("inventario:productos")
+
+
+@login_required
+@require_POST
+def cancelar_carga(request):
+    verificar_admin(request)
+    request.session.pop(SESION_CARGA, None)
+    return redirect("inventario:producto_carga")
