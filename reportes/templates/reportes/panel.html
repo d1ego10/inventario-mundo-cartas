@@ -1,103 +1,214 @@
 {% extends "inventario/base.html" %}
+{% load static %}
+{% load formato %}
 
 {% block title %}Reportes{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'inventario/css/contacto.css' %}">
+<link rel="stylesheet" href="{% static 'reportes/css/panel_reportes.css' %}">
+{% endblock %}
+
 {% block content %}
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Resumen de inventario</h2>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h2 class="mb-0">Inventario actual</h2>
+        <p class="text-muted mb-0">Stock al momento de abrir esta página.</p>
+    </div>
 
     <div class="d-flex gap-2">
-        <a href="{% url 'reportes:exportar_excel' %}"
-           class="btn btn-success">
+        <a href="{% url 'reportes:exportar_excel' %}" class="btn btn-success">
             Descargar Excel
         </a>
-
-        <a href="{% url 'reportes:exportar_pdf' %}"
-           class="btn btn-danger">
+        <a href="{% url 'reportes:exportar_pdf' %}" class="btn btn-danger">
             Descargar PDF
         </a>
     </div>
 </div>
 
-<div class="row mb-4">
-
-    <div class="col-md-4">
-        <div class="card">
+{# Tarjetas: las de alertas llevan a Productos ya filtrado #}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg">
+        <a href="{% url 'inventario:productos' %}" class="card reporte-tarjeta h-100">
             <div class="card-body">
-                <h6>Productos activos</h6>
-                <h2>{{ total_productos }}</h2>
+                <h6 class="text-muted">Productos activos</h6>
+                <h3 class="mb-0">{{ total.productos }}</h3>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-6 col-lg">
+        <div class="card h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Unidades en stock</h6>
+                <h3 class="mb-0">{{ total.unidades }}</h3>
             </div>
         </div>
     </div>
 
-    <div class="col-md-4">
-        <div class="card">
+    <div class="col-6 col-lg">
+        <div class="card h-100">
             <div class="card-body">
-                <h6>Unidades en inventario</h6>
-                <h2>{{ total_unidades }}</h2>
+                <h6 class="text-muted">Valor del stock</h6>
+                <h3 class="mb-0">{{ total.valor|pesos }}</h3>
+                <small class="text-muted">Stock × precio final</small>
             </div>
         </div>
     </div>
 
-    <div class="col-md-4">
-        <div class="card">
+    <div class="col-6 col-lg">
+        <a href="{% url 'inventario:productos' %}?estado=bajo" class="card reporte-tarjeta h-100">
             <div class="card-body">
-                <h6>Alertas de stock</h6>
-                <h2 class="text-danger">{{ total_alertas }}</h2>
+                <h6 class="text-muted">Stock bajo</h6>
+                <h3 class="mb-0 {% if total.bajos %}text-warning{% endif %}">{{ total.bajos }}</h3>
+                <small>Ver productos →</small>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-6 col-lg">
+        <a href="{% url 'inventario:productos' %}?estado=agotado" class="card reporte-tarjeta h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Agotados</h6>
+                <h3 class="mb-0 {% if total.agotados %}text-danger{% endif %}">{{ total.agotados }}</h3>
+                <small>Ver productos →</small>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+
+    {# Resumen por sección #}
+    <div class="col-xl-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Resumen por sección</h5>
+
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Sección</th>
+                                <th class="text-end">Productos</th>
+                                <th class="text-end">Unidades</th>
+                                <th class="text-end">Valor</th>
+                                <th class="text-end">Bajos</th>
+                                <th class="text-end">Agotados</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for seccion in secciones %}
+                            <tr class="fw-semibold">
+                                <td>
+                                    <a href="{% url 'inventario:productos' %}?categoria={{ seccion.id }}">{{ seccion.seccion }}</a>
+                                </td>
+                                <td class="text-end">{{ seccion.resumen.productos }}</td>
+                                <td class="text-end">{{ seccion.resumen.unidades }}</td>
+                                <td class="text-end">{{ seccion.resumen.valor|pesos }}</td>
+                                <td class="text-end">{{ seccion.resumen.bajos }}</td>
+                                <td class="text-end">{{ seccion.resumen.agotados }}</td>
+                            </tr>
+                                {% for subcategoria in seccion.subcategorias %}
+                                <tr class="small">
+                                    <td class="ps-4">
+                                        <a href="{% url 'inventario:productos' %}?categoria={{ subcategoria.id }}">{{ subcategoria.nombre }}</a>
+                                    </td>
+                                    <td class="text-end">{{ subcategoria.resumen.productos }}</td>
+                                    <td class="text-end">{{ subcategoria.resumen.unidades }}</td>
+                                    <td class="text-end">{{ subcategoria.resumen.valor|pesos }}</td>
+                                    <td class="text-end">{{ subcategoria.resumen.bajos }}</td>
+                                    <td class="text-end">{{ subcategoria.resumen.agotados }}</td>
+                                </tr>
+                                {% endfor %}
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-muted">No hay productos activos.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        {% if secciones %}
+                        <tfoot>
+                            <tr class="fw-bold">
+                                <td>TOTAL</td>
+                                <td class="text-end">{{ total.productos }}</td>
+                                <td class="text-end">{{ total.unidades }}</td>
+                                <td class="text-end">{{ total.valor|pesos }}</td>
+                                <td class="text-end">{{ total.bajos }}</td>
+                                <td class="text-end">{{ total.agotados }}</td>
+                            </tr>
+                        </tfoot>
+                        {% endif %}
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Productos para reponer #}
+    <div class="col-xl-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="card-title mb-0">Para reponer</h5>
+                    {% if total_alertas > alertas|length %}
+                    <a href="{% url 'inventario:productos' %}?estado=bajo" class="small">
+                        Ver los {{ total_alertas }}
+                    </a>
+                    {% endif %}
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Sección</th>
+                                <th class="text-end">Stock</th>
+                                <th class="text-end">Mín.</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for fila in alertas %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'inventario:producto_detalle' fila.producto.id %}">{{ fila.nombre }}</a>
+                                    {% if fila.idioma %}<span class="badge bg-info text-dark">{{ fila.idioma }}</span>{% endif %}
+                                    <div class="small text-muted">{{ fila.sku }}</div>
+                                </td>
+                                <td class="small">
+                                    {{ fila.seccion }}{% if fila.subcategoria %} › {{ fila.subcategoria }}{% endif %}
+                                </td>
+                                <td class="text-end">
+                                    {% if fila.estado == "Agotado" %}
+                                        <span class="badge bg-danger">Agotado</span>
+                                    {% else %}
+                                        <span class="badge bg-warning text-dark">{{ fila.stock }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">{{ fila.stock_minimo }}</td>
+                                <td class="text-end">
+                                    {% include "inventario/_pedir_reposicion.html" with reposicion=fila.reposicion compacto=True %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-muted">No hay productos con stock bajo ni agotados.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
 
 </div>
 
-<h4>Productos con stock bajo o agotado</h4>
+{% endblock %}
 
-<table class="table table-bordered">
-    <thead>
-        <tr>
-            <th>Producto</th>
-            <th>SKU</th>
-            <th>Stock actual</th>
-            <th>Stock mínimo</th>
-            <th>Estado</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        {% for producto in alertas %}
-        <tr>
-            <td>
-                <a href="{% url 'inventario:producto_detalle' producto.id %}">
-                    {{ producto.nombre }}
-                </a>
-            </td>
-
-            <td>{{ producto.sku }}</td>
-            <td>{{ producto.stock_actual }}</td>
-            <td>{{ producto.stock_minimo }}</td>
-
-            <td>
-                {% if producto.stock_actual == 0 %}
-                    <span class="badge bg-danger">
-                        Agotado
-                    </span>
-                {% else %}
-                    <span class="badge bg-warning text-dark">
-                        Stock bajo
-                    </span>
-                {% endif %}
-            </td>
-        </tr>
-
-        {% empty %}
-        <tr>
-            <td colspan="5">
-                No hay productos con alertas de stock.
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-
+{% block extra_js %}
+<script src="{% static 'inventario/js/contacto.js' %}"></script>
 {% endblock %}

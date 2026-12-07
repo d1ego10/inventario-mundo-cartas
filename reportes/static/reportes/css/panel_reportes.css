@@ -1,0 +1,10 @@
+/* Tarjetas del panel de Reportes que son enlaces */
+.reporte-tarjeta {
+    color: inherit;
+    text-decoration: none;
+    transition: box-shadow 0.15s ease-in-out;
+}
+
+.reporte-tarjeta:hover {
+    box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.12);
+}
