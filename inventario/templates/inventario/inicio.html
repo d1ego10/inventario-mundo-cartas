@@ -2,7 +2,7 @@
 {% load formato %}
 {% load static %}
 
-{% block title %}Inicio/Mundo Cartas{% endblock %}
+{% block title %}Panel · Mundo Cartas{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'inventario/css/dashboard.css' %}">
@@ -14,19 +14,20 @@
 
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <div>
-        <h1 class="h3 mb-0">Panel de inicio</h1>
+        <h1 class="h3 mb-0"><i class="bi bi-speedometer2"></i> Panel</h1>
         <p class="text-muted mb-0">Resumen general de Mundo Cartas.</p>
     </div>
 
     <div class="d-flex gap-2">
-        <a href="{% url 'ventas:nueva' %}" class="btn btn-primary">Nueva venta</a>
-        <a href="{% url 'inventario:mercaderia' %}" class="btn btn-outline-primary">Registrar mercadería</a>
-        <a href="{% url 'inventario:producto_crear' %}" class="btn btn-outline-secondary">Nuevo producto</a>
+        <a href="{% url 'ventas:nueva' %}" class="btn btn-primary"><i class="bi bi-cart-plus"></i> Nueva venta</a>
+        <a href="{% url 'inventario:mercaderia' %}" class="btn btn-outline-primary"><i class="bi bi-arrow-left-right"></i> Registrar mercadería</a>
+        <a href="{% url 'inventario:producto_crear' %}" class="btn btn-outline-secondary"><i class="bi bi-plus-lg"></i> Nuevo producto</a>
     </div>
 </div>
 
 {% if error_respaldo %}
 <div class="alert alert-danger">
+    <i class="bi bi-exclamation-octagon"></i>
     <strong>No se pudo crear el respaldo automático de hoy:</strong> {{ error_respaldo }}
 </div>
 {% endif %}
@@ -34,6 +35,7 @@
 {% if respaldo.avisar %}
 <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2">
     <span>
+        <i class="bi bi-cloud-arrow-down"></i>
         {% if respaldo.ultima_descarga %}
         Hace {{ respaldo.dias_sin_descarga }} días que no descargas un respaldo de los datos.
         {% else %}
@@ -48,6 +50,7 @@
 {% if anulaciones_pendientes %}
 <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2">
     <span>
+        <i class="bi bi-x-octagon"></i>
         Hay {{ anulaciones_pendientes }} solicitud{{ anulaciones_pendientes|pluralize:"es" }}
         de anulación pendiente{{ anulaciones_pendientes|pluralize }} de revisión.
     </span>
@@ -57,6 +60,7 @@
 
 {% if intentos_fallidos %}
 <div class="alert alert-danger">
+    <i class="bi bi-shield-exclamation"></i>
     <strong>Contraseña de administrador mal ingresada (últimos 7 días):</strong>
     <ul class="mb-0">
         {% for intento in intentos_fallidos %}
@@ -73,40 +77,52 @@
 <div class="row g-3 mb-4">
     <div class="col-md-3">
         <div class="card shadow-sm h-100">
-            <div class="card-body">
+            <div class="card-body d-flex justify-content-between align-items-start gap-2">
+                <div>
                 <h6 class="text-muted">Ventas de hoy</h6>
                 <h2 class="mb-0">{{ ventas_hoy_total|pesos }}</h2>
                 <small class="text-muted">{{ ventas_hoy_cantidad }} venta{{ ventas_hoy_cantidad|pluralize }}</small>
+                </div>
+                <span class="tarjeta-icono bg-success-subtle text-success"><i class="bi bi-cash-coin"></i></span>
             </div>
         </div>
     </div>
 
     <div class="col-md-3">
         <div class="card shadow-sm h-100">
-            <div class="card-body">
+            <div class="card-body d-flex justify-content-between align-items-start gap-2">
+                <div>
                 <h6 class="text-muted">Ventas del mes</h6>
                 <h2 class="mb-0">{{ ventas_mes_total|pesos }}</h2>
                 <small class="text-muted">{{ ventas_mes_cantidad }} venta{{ ventas_mes_cantidad|pluralize }}</small>
+                </div>
+                <span class="tarjeta-icono bg-primary-subtle text-primary"><i class="bi bi-calendar3"></i></span>
             </div>
         </div>
     </div>
 
     <div class="col-md-3">
         <div class="card shadow-sm h-100">
-            <div class="card-body">
+            <div class="card-body d-flex justify-content-between align-items-start gap-2">
+                <div>
                 <h6 class="text-muted">Productos activos</h6>
                 <h2 class="mb-0">{{ total_productos }}</h2>
                 <a href="{% url 'inventario:productos' %}" class="small">Ver productos</a>
+                </div>
+                <span class="tarjeta-icono bg-info-subtle text-info"><i class="bi bi-box-seam"></i></span>
             </div>
         </div>
     </div>
 
     <div class="col-md-3">
         <div class="card shadow-sm h-100">
-            <div class="card-body">
+            <div class="card-body d-flex justify-content-between align-items-start gap-2">
+                <div>
                 <h6 class="text-muted">Alertas de stock</h6>
                 <h2 class="mb-0 {% if total_alertas %}text-danger{% endif %}">{{ total_alertas }}</h2>
                 <a href="{% url 'reportes:panel' %}" class="small">Ver reporte</a>
+                </div>
+                <span class="tarjeta-icono bg-danger-subtle text-danger"><i class="bi bi-exclamation-triangle"></i></span>
             </div>
         </div>
     </div>
@@ -117,7 +133,7 @@
     <div class="col-lg-7">
         <div class="card shadow-sm h-100">
             <div class="card-body">
-                <h5 class="card-title">Ventas de los últimos 7 días</h5>
+                <h5 class="card-title"><i class="bi bi-graph-up text-primary"></i> Ventas de los últimos 7 días</h5>
                 <div class="grafico-contenedor">
                     <canvas id="graficoSemana"
                             role="img"
@@ -130,7 +146,7 @@
     <div class="col-lg-5">
         <div class="card shadow-sm h-100">
             <div class="card-body">
-                <h5 class="card-title">Más vendidos del mes</h5>
+                <h5 class="card-title"><i class="bi bi-trophy text-warning"></i> Más vendidos del mes</h5>
                 {% if grafico_top.valores %}
                 <div class="grafico-contenedor">
                     <canvas id="graficoTop"
@@ -151,7 +167,7 @@
         <div class="card shadow-sm h-100">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h5 class="card-title mb-0">Últimas ventas</h5>
+                    <h5 class="card-title mb-0"><i class="bi bi-receipt text-success"></i> Últimas ventas</h5>
                     <a href="{% url 'ventas:historial' %}" class="small">Ver todas</a>
                 </div>
                 <table class="table table-sm mb-0">
@@ -182,7 +198,7 @@
         <div class="card shadow-sm h-100">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h5 class="card-title mb-0">Stock bajo o agotado</h5>
+                    <h5 class="card-title mb-0"><i class="bi bi-exclamation-triangle text-danger"></i> Stock bajo o agotado</h5>
                     <a href="{% url 'reportes:panel' %}" class="small">Ver todos</a>
                 </div>
                 <table class="table table-sm mb-0">
@@ -214,7 +230,7 @@
         <div class="card shadow-sm h-100">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h5 class="card-title mb-0">Últimos movimientos</h5>
+                    <h5 class="card-title mb-0"><i class="bi bi-clock-history text-secondary"></i> Últimos movimientos</h5>
                     <a href="{% url 'inventario:movimientos' %}" class="small">Ver todos</a>
                 </div>
                 <table class="table table-sm mb-0">

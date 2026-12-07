@@ -1,4 +1,4 @@
-{% load static %}
+{% load static menu %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -6,50 +6,109 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Mundo Cartas{% endblock %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'inventario/css/panel.css' %}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="icon" type="image/png" href="{% static 'inventario/img/favicon.png' %}">
+    <link rel="stylesheet" href="{% static 'inventario/css/panel.css' %}?v=3">
     {% block extra_css %}{% endblock %}
 </head>
 <body>
     <div class="d-flex">
         {% if user.is_authenticated %}
         <aside class="sidebar d-flex flex-column p-3">
-            <div class="brand text-white mb-4">Mundo Cartas</div>
+            <div class="brand text-white mb-3">
+                <img src="{% static 'inventario/img/logo_emblema.png' %}" alt="" class="brand-logo">
+                Mundo Cartas
+            </div>
 
-            <a href="{% url 'inventario:inicio' %}">Inicio</a>
+            {% permisos_menu user as puede %}
 
-            {% if user.is_authenticated %}
-                {% if user.is_superuser or user.perfil.rol.nombre == "Administrador" %}
-                    <a href="{% url 'inventario:categorias' %}">Categorías</a>
-                    <a href="{% url 'inventario:proveedores' %}">Proveedores</a>
-                    <a href="{% url 'inventario:mercaderia' %}">Mercadería</a>
-                    <a href="{% url 'inventario:movimientos' %}">Movimientos</a>
-                    <a href="{% url 'inventario:conteos' %}">Toma de inventario</a>
-                    <a href="{% url 'reportes:panel' %}">Reportes</a>
-                    <a href="{% url 'usuarios:listar' %}">Usuarios</a>
+            <nav class="menu" aria-label="Menú principal">
+                {% if puede.admin %}
+                <a href="{% url 'inventario:inicio' %}" class="{% activo 'inventario:inicio' %}">
+                    <i class="bi bi-speedometer2"></i> Panel
+                </a>
                 {% endif %}
 
-                {% if user.is_superuser or user.perfil.rol.nombre == "Vendedor" or user.perfil.rol.nombre == "Administrador" %}
-                    <a href="{% url 'inventario:productos' %}">Productos</a>
-                    <a href="{% url 'ventas:nueva' %}">Nueva venta</a>
-                    <a href="{% url 'ventas:historial' %}">Historial de ventas</a>
-                {% endif %}
-            {% endif %}
-            <div class="mt-auto pt-3 border-top border-secondary">
-                <p class="text-white mb-3">
-                    Hola, {{ user.username }}
-                </p>
+                {% if puede.vender %}
+                <details class="menu-grupo" data-grupo="ventas" open>
+                    <summary>Ventas <i class="bi bi-chevron-down"></i></summary>
+                    <a href="{% url 'ventas:nueva' %}" class="{% activo 'ventas:nueva' %}">
+                        <i class="bi bi-cart-plus"></i> Nueva venta
+                    </a>
+                    <a href="{% url 'ventas:historial' %}" class="{% activo 'ventas:historial' 'ventas:detalle' %}">
+                        <i class="bi bi-receipt"></i> Historial de ventas
+                    </a>
+                    {% if puede.admin %}
+                    {% anulaciones_pendientes as pendientes %}
+                    <a href="{% url 'ventas:solicitudes' %}" class="{% activo 'ventas:solicitudes' %}">
+                        <i class="bi bi-x-octagon"></i> Anulaciones
+                        {% if pendientes %}<span class="badge rounded-pill bg-warning text-dark ms-auto">{{ pendientes }}</span>{% endif %}
+                    </a>
+                    {% endif %}
+                </details>
 
-                <a href="{% url 'usuarios:cambiar_password' %}" class="mb-2">
-                    Cambiar contraseña
+                <details class="menu-grupo" data-grupo="inventario" open>
+                    <summary>Inventario <i class="bi bi-chevron-down"></i></summary>
+                    <a href="{% url 'inventario:productos' %}" class="{% activo 'inventario:producto' %}">
+                        <i class="bi bi-box-seam"></i> Productos
+                    </a>
+                    {% if puede.admin %}
+                    <a href="{% url 'inventario:categorias' %}" class="{% activo 'inventario:categoria' %}">
+                        <i class="bi bi-tags"></i> Categorías
+                    </a>
+                    <a href="{% url 'inventario:mercaderia' %}" class="{% activo 'inventario:mercaderia' %}">
+                        <i class="bi bi-arrow-left-right"></i> Entradas y salidas
+                    </a>
+                    <a href="{% url 'inventario:movimientos' %}" class="{% activo 'inventario:movimientos' %}">
+                        <i class="bi bi-clock-history"></i> Movimientos
+                    </a>
+                    <a href="{% url 'inventario:conteos' %}" class="{% activo 'inventario:conteo' %}">
+                        <i class="bi bi-clipboard-check"></i> Toma de inventario
+                    </a>
+                    <a href="{% url 'inventario:proveedores' %}" class="{% activo 'inventario:proveedor' %}">
+                        <i class="bi bi-truck"></i> Proveedores
+                    </a>
+                    {% endif %}
+                </details>
+                {% endif %}
+
+                {% if puede.admin %}
+                <details class="menu-grupo" data-grupo="reportes" open>
+                    <summary>Reportes <i class="bi bi-chevron-down"></i></summary>
+                    <a href="{% url 'reportes:panel' %}" class="{% activo 'reportes:' %}">
+                        <i class="bi bi-bar-chart-line"></i> Reportes y respaldos
+                    </a>
+                </details>
+
+                <details class="menu-grupo" data-grupo="configuracion" open>
+                    <summary>Configuración <i class="bi bi-chevron-down"></i></summary>
+                    <a href="{% url 'usuarios:listar' %}" class="{% activo 'usuarios:listar' 'usuarios:crear' 'usuarios:editar' %}">
+                        <i class="bi bi-people"></i> Usuarios
+                    </a>
+                </details>
+                {% endif %}
+            </nav>
+            <script src="{% static 'inventario/js/menu.js' %}?v=1"></script>
+
+            {% activo 'usuarios:cambiar_password' as en_cuenta %}
+            <details class="menu-usuario mt-auto pt-2 border-top border-secondary" {% if en_cuenta %}open{% endif %}>
+                <summary>
+                    <i class="bi bi-person-circle"></i>
+                    <span class="flex-grow-1 text-truncate">Hola, {{ user.username }}</span>
+                    <i class="bi bi-chevron-up flecha"></i>
+                </summary>
+
+                <a href="{% url 'usuarios:cambiar_password' %}" class="{{ en_cuenta }}">
+                    <i class="bi bi-key"></i> Cambiar contraseña
                 </a>
 
                 <form method="POST" action="{% url 'usuarios:logout' %}">
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-outline-light w-100">
-                        Cerrar sesión
+                    <button type="submit" class="menu-boton">
+                        <i class="bi bi-box-arrow-right"></i> Cerrar sesión
                     </button>
                 </form>
-            </div>
+            </details>
         </aside>
         {% endif %}
 

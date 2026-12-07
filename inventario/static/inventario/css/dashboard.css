@@ -2,3 +2,16 @@
     position: relative;
     height: 280px;
 }
+
+
+/* Ícono redondo de las tarjetas de resumen */
+.tarjeta-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    font-size: 1.4rem;
+}
