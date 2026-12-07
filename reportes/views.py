@@ -10,6 +10,7 @@ from usuarios.permisos import es_administrador
 from inventario.contacto import opciones_reposicion
 from .inventario import obtener_inventario
 from .exportar import generar_excel, generar_pdf
+from .catalogo import generar_catalogo
 
 ALERTAS_EN_PANEL = 20
 
@@ -78,6 +79,29 @@ def exportar_pdf(request):
     )
     respuesta["Content-Disposition"] = (
         f'attachment; filename="inventario_{sufijo}.pdf"'
+    )
+
+    return respuesta
+
+
+@login_required
+def exportar_catalogo(request):
+    """Catálogo para clientes. Con ?stock=si muestra la cantidad exacta."""
+    verificar_admin(request)
+
+    con_stock = request.GET.get("stock") == "si"
+    ahora = timezone.localtime()
+
+    respuesta = HttpResponse(
+        generar_catalogo(
+            obtener_inventario(),
+            ahora.strftime("%d/%m/%Y"),
+            con_stock=con_stock,
+        ),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+    respuesta["Content-Disposition"] = (
+        f'attachment; filename="catalogo_mundo_cartas_{ahora:%Y-%m-%d}.xlsx"'
     )
 
     return respuesta

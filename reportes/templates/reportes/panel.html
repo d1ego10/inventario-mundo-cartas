@@ -27,6 +27,27 @@
     </div>
 </div>
 
+<div class="card mb-4">
+    <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h6 class="mb-1">Catálogo para clientes</h6>
+            <p class="text-muted small mb-0">
+                Excel con precios y ofertas de los productos con stock, una hoja por sección.
+                Sin proveedores, stock mínimo ni valor del inventario.
+            </p>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a href="{% url 'reportes:exportar_catalogo' %}" class="btn btn-outline-primary">
+                Catálogo (Disponible / Últimas unidades)
+            </a>
+            <a href="{% url 'reportes:exportar_catalogo' %}?stock=si" class="btn btn-outline-secondary">
+                Catálogo con stock exacto
+            </a>
+        </div>
+    </div>
+</div>
+
 {# Tarjetas: las de alertas llevan a Productos ya filtrado #}
 <div class="row g-3 mb-4">
     <div class="col-6 col-lg">
