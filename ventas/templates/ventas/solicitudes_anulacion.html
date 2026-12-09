@@ -68,62 +68,79 @@
 </form>
 
 {% for solicitud in solicitudes %}
-<div class="card mb-3 shadow-sm">
-    <div class="card-body">
-        <div class="d-flex justify-content-between flex-wrap gap-2">
-            <h5 class="mb-1">
-                <a href="{% url 'ventas:detalle' solicitud.venta.id %}">Venta #{{ solicitud.venta.id }}</a>
-                · {{ solicitud.venta.total|pesos }}
-            </h5>
+<div class="card mb-3 shadow-sm borde-estado borde-{{ solicitud.estado|lower }}">
 
+    {# Encabezado: venta, total, estado y vendedor #}
+    <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2 py-3">
+        <div class="d-flex align-items-center flex-wrap gap-2">
+            <h5 class="mb-0">
+                <a href="{% url 'ventas:detalle' solicitud.venta.id %}" class="text-decoration-none">Venta #{{ solicitud.venta.id }}</a>
+            </h5>
+            <span class="fs-5 fw-semibold">{{ solicitud.venta.total|pesos }}</span>
             {% if solicitud.estado == "PENDIENTE" %}
-                <span class="badge bg-warning text-dark align-self-start">Pendiente</span>
+                <span class="badge bg-warning text-dark">Pendiente</span>
             {% elif solicitud.estado == "APROBADA" %}
-                <span class="badge bg-danger align-self-start">Aprobada</span>
+                <span class="badge bg-danger">Aprobada</span>
             {% else %}
-                <span class="badge bg-secondary align-self-start">Rechazada</span>
+                <span class="badge bg-secondary">Rechazada</span>
             {% endif %}
         </div>
 
-        <div class="row small mt-2">
-            <div class="col-md-6">
-                <p class="mb-1">
-                    <strong>Venta:</strong>
-                    {{ solicitud.venta.fecha|date:"d/m/Y H:i:s" }}
-                    por {{ solicitud.venta.vendedor.username }}
-                    · {{ solicitud.venta.get_medio_pago_display|default:"Sin registrar" }}
-                </p>
-                <p class="mb-1">
-                    <strong>Productos:</strong>
-                    {% for detalle in solicitud.productos %}{{ detalle.cantidad }} × {{ detalle.producto.nombre }}{% if detalle.producto.variante %} ({{ detalle.producto.variante }}){% endif %}{% if detalle.producto.idioma %} [{{ detalle.producto.get_idioma_display }}]{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
-                </p>
-                <p class="mb-1">
-                    <strong>Solicitud:</strong>
-                    {{ solicitud.fecha_solicitud|date:"d/m/Y H:i:s" }}
-                    por {{ solicitud.solicitada_por.username }}
-                </p>
-                <p class="mb-1"><strong>Motivo:</strong> {{ solicitud.motivo }}</p>
+        <div class="small text-muted d-flex flex-wrap gap-3">
+            <span><i class="bi bi-person"></i> {{ solicitud.venta.vendedor.username }}</span>
+            <span><i class="bi bi-calendar3"></i> {{ solicitud.venta.fecha|date:"d/m/Y H:i:s" }}</span>
+            <span><i class="bi bi-credit-card"></i> {{ solicitud.venta.get_medio_pago_display|default:"Sin registrar" }}</span>
+        </div>
+    </div>
 
-                {% if solicitud.revisada_por %}
-                <p class="mb-1">
-                    <strong>Revisada:</strong>
-                    {{ solicitud.revisada_por.username }}
-                    el {{ solicitud.fecha_revision|date:"d/m/Y H:i:s" }}
-                    {% if solicitud.comentario_revision %}· {{ solicitud.comentario_revision }}{% endif %}
-                </p>
-                {% endif %}
+    <div class="card-body">
+        <div class="row g-4">
+
+            {# Qué se vendió #}
+            <div class="col-lg-4">
+                <div class="dato-titulo"><i class="bi bi-bag"></i> Productos</div>
+                <ul class="list-unstyled small mb-0">
+                    {% for detalle in solicitud.productos %}
+                    <li class="d-flex justify-content-between gap-2 py-1 border-bottom">
+                        <span>
+                            {{ detalle.cantidad }} × {{ detalle.producto.nombre }}
+                            {% if detalle.producto.variante %}<span class="text-muted">({{ detalle.producto.variante }})</span>{% endif %}
+                            {% if detalle.producto.idioma %}<span class="etiqueta-idioma"><i class="bi bi-translate"></i> {{ detalle.producto.get_idioma_display }}</span>{% endif %}
+                        </span>
+                        <span class="text-nowrap">{{ detalle.subtotal|pesos }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
             </div>
 
-            <div class="col-md-6">
-                <strong>Ventas siguientes de {{ solicitud.venta.vendedor.username }} ese día:</strong>
-                <ul class="mb-0">
+            {# Por qué se pide anular #}
+            <div class="col-lg-4">
+                <div class="dato-titulo"><i class="bi bi-chat-left-text"></i> Solicitud</div>
+                <div class="small text-muted mb-2">
+                    {{ solicitud.solicitada_por.username }} · {{ solicitud.fecha_solicitud|date:"d/m/Y H:i:s" }}
+                </div>
+                <div class="bg-light border rounded px-3 py-2 small">
+                    {{ solicitud.motivo }}
+                </div>
+            </div>
+
+            {# Para comparar con las cámaras #}
+            <div class="col-lg-4">
+                <div class="dato-titulo"><i class="bi bi-camera-video"></i> Ventas siguientes de {{ solicitud.venta.vendedor.username }} ese día</div>
+                <ul class="list-unstyled small mb-0">
                     {% for siguiente in solicitud.ventas_siguientes %}
-                    <li>
-                        <a href="{% url 'ventas:detalle' siguiente.id %}">#{{ siguiente.id }}</a>
-                        {{ siguiente.fecha|date:"H:i:s" }}
-                        · {% for detalle in siguiente.detalles.all %}{{ detalle.cantidad }} × {{ detalle.producto.nombre }}{% if detalle.producto.variante %} ({{ detalle.producto.variante }}){% endif %}{% if detalle.producto.idioma %} [{{ detalle.producto.get_idioma_display }}]{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
-                        · {{ siguiente.total|pesos }}
-                        {% if siguiente.anulada %}<span class="badge bg-danger">Anulada</span>{% endif %}
+                    <li class="py-1 border-bottom">
+                        <div class="d-flex justify-content-between gap-2">
+                            <span>
+                                <a href="{% url 'ventas:detalle' siguiente.id %}">#{{ siguiente.id }}</a>
+                                <span class="text-muted">{{ siguiente.fecha|date:"H:i:s" }}</span>
+                                {% if siguiente.anulada %}<span class="badge bg-danger">Anulada</span>{% endif %}
+                            </span>
+                            <span class="text-nowrap">{{ siguiente.total|pesos }}</span>
+                        </div>
+                        <div class="text-muted">
+                            {% for detalle in siguiente.detalles.all %}{{ detalle.cantidad }} × {{ detalle.producto.nombre }}{% if detalle.producto.variante %} ({{ detalle.producto.variante }}){% endif %}{% if detalle.producto.idioma %} [{{ detalle.producto.get_idioma_display }}]{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+                        </div>
                     </li>
                     {% empty %}
                     <li class="text-muted">Ninguna.</li>
@@ -131,33 +148,43 @@
                 </ul>
             </div>
         </div>
-
-        {% if solicitud.estado == "PENDIENTE" %}
-        <div class="d-flex flex-wrap gap-2 mt-3">
-            <form method="post" action="{% url 'ventas:aprobar_solicitud' solicitud.id %}">
-                {% csrf_token %}
-                <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <button type="submit"
-                        class="btn btn-danger btn-sm"
-                        data-confirmar="¿Aprobar la anulación de la venta #{{ solicitud.venta.id }}? Los productos vuelven al inventario.">
-                    Aprobar anulación
-                </button>
-            </form>
-
-            <form method="post"
-                  action="{% url 'ventas:rechazar_solicitud' solicitud.id %}"
-                  class="d-flex gap-2 flex-grow-1">
-                {% csrf_token %}
-                <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <input type="text"
-                       name="comentario"
-                       class="form-control form-control-sm"
-                       placeholder="Comentario (opcional)">
-                <button type="submit" class="btn btn-outline-secondary btn-sm">Rechazar</button>
-            </form>
-        </div>
-        {% endif %}
     </div>
+
+    {# Pie: acciones si está pendiente, o quién la revisó #}
+    {% if solicitud.estado == "PENDIENTE" %}
+    <div class="card-footer bg-white d-flex flex-wrap gap-2 py-3">
+        <form method="post" action="{% url 'ventas:aprobar_solicitud' solicitud.id %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit"
+                    class="btn btn-danger btn-sm"
+                    data-confirmar="¿Aprobar la anulación de la venta #{{ solicitud.venta.id }}? Los productos vuelven al inventario.">
+                <i class="bi bi-check-lg"></i> Aprobar anulación
+            </button>
+        </form>
+
+        <form method="post"
+              action="{% url 'ventas:rechazar_solicitud' solicitud.id %}"
+              class="d-flex gap-2 flex-grow-1">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <input type="text"
+                   name="comentario"
+                   class="form-control form-control-sm"
+                   placeholder="Comentario para el vendedor (opcional)">
+            <button type="submit" class="btn btn-outline-secondary btn-sm text-nowrap">
+                <i class="bi bi-x-lg"></i> Rechazar
+            </button>
+        </form>
+    </div>
+    {% elif solicitud.revisada_por %}
+    <div class="card-footer bg-white small text-muted py-2">
+        <i class="bi bi-person-check"></i>
+        {% if solicitud.estado == "APROBADA" %}Aprobada{% else %}Rechazada{% endif %}
+        por {{ solicitud.revisada_por.username }} el {{ solicitud.fecha_revision|date:"d/m/Y H:i:s" }}
+        {% if solicitud.comentario_revision %}· “{{ solicitud.comentario_revision }}”{% endif %}
+    </div>
+    {% endif %}
 </div>
 {% empty %}
 <p class="text-muted">No hay solicitudes con estos filtros.</p>

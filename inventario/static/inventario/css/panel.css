@@ -186,6 +186,23 @@ body {
     white-space: nowrap;
 }
 
+/* Tarjetas con una franja de color a la izquierda según su estado */
+.borde-estado {
+    border-left-width: 4px;
+}
+
+.borde-pendiente {
+    border-left-color: var(--bs-warning);
+}
+
+.borde-aprobada {
+    border-left-color: var(--bs-danger);
+}
+
+.borde-rechazada {
+    border-left-color: var(--bs-secondary);
+}
+
 /* Páginas de detalle: recuadros con una cifra destacada */
 .dato-titulo {
     font-size: 0.8rem;
