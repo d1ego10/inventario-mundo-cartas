@@ -791,6 +791,26 @@ def solicitudes_anulacion(request):
     if estado in dict(SolicitudAnulacion.ESTADOS):
         solicitudes = solicitudes.filter(estado=estado)
 
+    # Filtros: fecha de la venta (la que se compara con las cámaras) y vendedor
+    solicitudes, desde, hasta = filtrar_por_fechas(
+        request, solicitudes, campo="venta__fecha"
+    )
+
+    vendedor = request.GET.get("vendedor", "")
+    vendedor_id = int(vendedor) if vendedor.isdigit() else None
+
+    if vendedor_id:
+        solicitudes = solicitudes.filter(venta__vendedor_id=vendedor_id)
+
+    vendedores = get_user_model().objects.filter(
+        venta__solicitudes_anulacion__isnull=False
+    ).distinct().order_by("username")
+
+    # Las pestañas de estado conservan los demás filtros
+    filtros_sin_estado = request.GET.copy()
+    filtros_sin_estado.pop("estado", None)
+    filtros_sin_estado.pop("page", None)
+
     pagina, parametros = paginar(
         request,
         solicitudes.order_by("-fecha_solicitud", "-id"),
@@ -806,6 +826,11 @@ def solicitudes_anulacion(request):
         "parametros": parametros,
         "estados": SolicitudAnulacion.ESTADOS,
         "estado_seleccionado": estado,
+        "desde": desde,
+        "hasta": hasta,
+        "vendedores": vendedores,
+        "vendedor_seleccionado": vendedor_id,
+        "filtros_sin_estado": filtros_sin_estado.urlencode(),
     })
 
 

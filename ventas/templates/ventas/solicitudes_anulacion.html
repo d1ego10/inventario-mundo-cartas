@@ -20,16 +20,52 @@
 
 <div class="btn-group mb-3" role="group" aria-label="Estado">
     {% for valor, nombre in estados %}
-    <a href="?estado={{ valor }}"
+    <a href="?estado={{ valor }}{% if filtros_sin_estado %}&{{ filtros_sin_estado }}{% endif %}"
        class="btn btn-sm {% if estado_seleccionado == valor %}btn-dark{% else %}btn-outline-dark{% endif %}">
         {{ nombre }}s
     </a>
     {% endfor %}
-    <a href="?estado=TODAS"
+    <a href="?estado=TODAS{% if filtros_sin_estado %}&{{ filtros_sin_estado }}{% endif %}"
        class="btn btn-sm {% if estado_seleccionado == 'TODAS' %}btn-dark{% else %}btn-outline-dark{% endif %}">
         Todas
     </a>
 </div>
+
+<form method="get" class="card card-body py-3 mb-3">
+    <input type="hidden" name="estado" value="{{ estado_seleccionado }}">
+    <div class="row g-2 align-items-end">
+    <div class="col-6 col-md">
+        <label class="form-label small text-muted mb-0" for="desde">Venta desde</label>
+        <input type="date" id="desde" name="desde" class="form-control"
+               value="{{ desde|date:'Y-m-d' }}">
+    </div>
+
+    <div class="col-6 col-md">
+        <label class="form-label small text-muted mb-0" for="hasta">Venta hasta</label>
+        <input type="date" id="hasta" name="hasta" class="form-control"
+               value="{{ hasta|date:'Y-m-d' }}">
+    </div>
+
+    <div class="col-12 col-md">
+        <label class="form-label small text-muted mb-0" for="vendedor">Vendedor</label>
+        <select id="vendedor" name="vendedor" class="form-select">
+            <option value="">Todos</option>
+            {% for usuario in vendedores %}
+            <option value="{{ usuario.id }}" {% if vendedor_seleccionado == usuario.id %}selected{% endif %}>{{ usuario.username }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-12 col-md-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary boton-filtro">
+            <i class="bi bi-funnel"></i> Filtrar
+        </button>
+        <a href="?estado={{ estado_seleccionado }}" class="btn btn-outline-secondary boton-filtro">
+            <i class="bi bi-x-lg"></i> Limpiar
+        </a>
+    </div>
+    </div>
+</form>
 
 {% for solicitud in solicitudes %}
 <div class="card mb-3 shadow-sm">
@@ -124,7 +160,7 @@
     </div>
 </div>
 {% empty %}
-<p class="text-muted">No hay solicitudes en este estado.</p>
+<p class="text-muted">No hay solicitudes con estos filtros.</p>
 {% endfor %}
 
 {% include "inventario/_paginacion.html" %}
