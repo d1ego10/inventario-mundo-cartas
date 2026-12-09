@@ -111,7 +111,7 @@
                         <td>
                             <a href="{% url 'inventario:producto_detalle' detalle.producto.id %}" class="text-body fw-medium">{{ detalle.producto.nombre }}</a>
                             {% if detalle.producto.variante %}<span class="text-muted">({{ detalle.producto.variante }})</span>{% endif %}
-                            {% if detalle.producto.idioma %}<span class="badge bg-info text-dark">{{ detalle.producto.get_idioma_display }}</span>{% endif %}
+                            {% if detalle.producto.idioma %}<span class="etiqueta-idioma" title="Idioma"><i class="bi bi-translate"></i> {{ detalle.producto.get_idioma_display }}</span>{% endif %}
                             {% if detalle.producto.edicion %}<div class="small text-muted">{{ detalle.producto.edicion }}</div>{% endif %}
                         </td>
                         <td class="text-muted">{{ detalle.producto.sku }}</td>

@@ -143,7 +143,7 @@
         <tr>
             <td>
                 <a href="{% url 'inventario:producto_detalle' producto.id %}">{{ producto.nombre }}</a>
-                {% if producto.idioma %}<span class="badge bg-info text-dark">{{ producto.get_idioma_display }}</span>{% endif %}
+                {% if producto.idioma %}<span class="etiqueta-idioma" title="Idioma"><i class="bi bi-translate"></i> {{ producto.get_idioma_display }}</span>{% endif %}
                 {% if producto.edicion %}<div class="small text-muted">{{ producto.edicion }}</div>{% endif %}
             </td>
             <td>{{ producto.sku }}</td>

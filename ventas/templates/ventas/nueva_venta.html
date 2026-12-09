@@ -142,7 +142,7 @@
                         </a>
 
                         <small class="text-muted">
-                            {% if producto.idioma %}<span class="badge bg-info text-dark">{{ producto.get_idioma_display }}</span>{% endif %}
+                            {% if producto.idioma %}<span class="etiqueta-idioma" title="Idioma"><i class="bi bi-translate"></i> {{ producto.get_idioma_display }}</span>{% endif %}
                             {% if producto.edicion %}{{ producto.edicion }} · {% endif %}{% if producto.variante %}{{ producto.variante }} · {% endif %}{{ producto.sku }}
                         </small>
 
@@ -244,7 +244,7 @@
                         <div class="d-flex justify-content-between gap-2">
                             <span class="carrito-item-nombre">
                                 {{ item.producto.nombre }}
-                                {% if item.producto.idioma %}<span class="badge bg-info text-dark">{{ item.producto.get_idioma_display }}</span>{% endif %}
+                                {% if item.producto.idioma %}<span class="etiqueta-idioma" title="Idioma"><i class="bi bi-translate"></i> {{ item.producto.get_idioma_display }}</span>{% endif %}
                             </span>
 
                             <form method="post" action="{% url 'ventas:quitar' item.producto.id %}">

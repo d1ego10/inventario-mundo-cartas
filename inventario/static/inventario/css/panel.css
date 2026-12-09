@@ -170,6 +170,22 @@ body {
     text-align: center;
 }
 
+/* Idioma del producto: etiqueta discreta junto al nombre */
+.etiqueta-idioma {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #495057;
+    background-color: #f1f3f5;
+    border: 1px solid #dee2e6;
+    border-radius: 999px;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
 /* Páginas de detalle: recuadros con una cifra destacada */
 .dato-titulo {
     font-size: 0.8rem;
