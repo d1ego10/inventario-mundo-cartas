@@ -7,116 +7,159 @@
 {% block content %}
 {% include "inventario/_mensajes.html" %}
 
-<h2>Venta #{{ venta.id }}</h2>
-
-<div class="card mb-4">
-    <div class="card-body">
-        <p><strong>Fecha:</strong> {{ venta.fecha|date:"d/m/Y H:i:s" }}</p>
-        <p><strong>Vendedor:</strong> {{ venta.vendedor.username }}</p>
-        <p><strong>Total:</strong> {{ venta.total|pesos }}</p>
-        <p>
-            <strong>Medio de pago:</strong>
-            {{ venta.get_medio_pago_display|default:"Sin registrar" }}
-            {% if venta.vuelto != None %}
-                <span class="text-muted">
-                    · Recibido {{ venta.monto_recibido|pesos }}
-                    · Vuelto {{ venta.vuelto|pesos }}
-                </span>
-            {% endif %}
-        </p>
-
-        <p>
-            <strong>Estado:</strong>
+{# Encabezado: número, estado y volver #}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+    <div>
+        <h2 class="mb-1">Venta #{{ venta.id }}</h2>
+        <div class="d-flex align-items-center flex-wrap gap-2 text-muted">
             {% if venta.anulada %}
-                Anulada
+                <span class="badge bg-danger">Anulada</span>
             {% else %}
-                Registrada
+                <span class="badge bg-success">Registrada</span>
             {% endif %}
             {% if solicitud_pendiente %}
                 <span class="badge bg-warning text-dark">Anulación pendiente</span>
             {% endif %}
-        </p>
+            <span><i class="bi bi-calendar3"></i> {{ venta.fecha|date:"d/m/Y H:i:s" }}</span>
+        </div>
+    </div>
 
-        {% if venta.anulada %}
-            <p>
-                <strong>Anulada por:</strong>
-                {% if venta.anulada_por %}
-                    {{ venta.anulada_por.username }}
-                    el {{ venta.fecha_anulacion|date:"d/m/Y H:i:s" }}
-                {% else %}
-                    Sin registro
+    <a href="{% url 'ventas:historial' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Volver al historial
+    </a>
+</div>
+
+{% if venta.anulada %}
+<div class="alert alert-danger d-flex gap-3 align-items-start">
+    <i class="bi bi-x-octagon fs-4"></i>
+    <div>
+        <div class="fw-semibold">Venta anulada</div>
+        <div class="small">
+            {% if venta.anulada_por %}
+                Por {{ venta.anulada_por.username }} el {{ venta.fecha_anulacion|date:"d/m/Y H:i:s" }}.
+            {% else %}
+                Sin registro de quién la anuló.
+            {% endif %}
+            Los productos volvieron al inventario.
+        </div>
+        <div class="small mt-1"><strong>Motivo:</strong> {{ venta.motivo_anulacion|default:"—" }}</div>
+    </div>
+</div>
+{% endif %}
+
+{# Cifras principales #}
+<div class="row g-3 mb-4">
+    <div class="col-sm-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="dato-titulo"><i class="bi bi-cash-coin"></i> Total</div>
+                <div class="dato-cifra {% if venta.anulada %}text-decoration-line-through text-muted{% endif %}">{{ venta.total|pesos }}</div>
+                <div class="small text-muted">
+                    {{ detalles|length }} producto{{ detalles|length|pluralize }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="dato-titulo"><i class="bi bi-credit-card"></i> Medio de pago</div>
+                <div class="dato-cifra fs-4">{{ venta.get_medio_pago_display|default:"Sin registrar" }}</div>
+                {% if venta.vuelto != None %}
+                    <div class="small text-muted">
+                        Recibido {{ venta.monto_recibido|pesos }} · Vuelto {{ venta.vuelto|pesos }}
+                    </div>
                 {% endif %}
-            </p>
-            <p>
-                <strong>Motivo de anulación:</strong>
-                {{ venta.motivo_anulacion }}
-            </p>
-        {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="dato-titulo"><i class="bi bi-person-badge"></i> Vendedor</div>
+                <div class="dato-cifra fs-4">{{ venta.vendedor.username }}</div>
+                <div class="small text-muted">{{ venta.fecha|date:"l d \d\e F, H:i" }}</div>
+            </div>
+        </div>
     </div>
 </div>
 
-<h4>Productos vendidos</h4>
+{# Productos #}
+<div class="card mb-4">
+    <div class="card-body p-4">
+        <h5 class="mb-3"><i class="bi bi-bag text-primary"></i> Productos vendidos</h5>
 
-<table class="table table-bordered">
-    <thead>
-        <tr>
-            <th>Producto</th>
-            <th>SKU</th>
-            <th>Cantidad</th>
-            <th>Precio original</th>
-            <th>Descuento</th>
-            <th>Precio unitario</th>
-            <th>Subtotal</th>
-        </tr>
-    </thead>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th>SKU</th>
+                        <th class="text-end">Cantidad</th>
+                        <th class="text-end">Precio original</th>
+                        <th class="text-end">Descuento</th>
+                        <th class="text-end">Precio unitario</th>
+                        <th class="text-end">Subtotal</th>
+                    </tr>
+                </thead>
 
-    <tbody>
-        {% for detalle in detalles %}
-        <tr>
-            <td>
-                {{ detalle.producto.nombre }}
-                {% if detalle.producto.idioma %}<span class="badge bg-info text-dark">{{ detalle.producto.get_idioma_display }}</span>{% endif %}
-                {% if detalle.producto.edicion %}<div class="small text-muted">{{ detalle.producto.edicion }}</div>{% endif %}
-            </td>
-            <td>{{ detalle.producto.sku }}</td>
-            <td>{{ detalle.cantidad }}</td>
+                <tbody>
+                    {% for detalle in detalles %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'inventario:producto_detalle' detalle.producto.id %}" class="text-body fw-medium">{{ detalle.producto.nombre }}</a>
+                            {% if detalle.producto.variante %}<span class="text-muted">({{ detalle.producto.variante }})</span>{% endif %}
+                            {% if detalle.producto.idioma %}<span class="badge bg-info text-dark">{{ detalle.producto.get_idioma_display }}</span>{% endif %}
+                            {% if detalle.producto.edicion %}<div class="small text-muted">{{ detalle.producto.edicion }}</div>{% endif %}
+                        </td>
+                        <td class="text-muted">{{ detalle.producto.sku }}</td>
+                        <td class="text-end">{{ detalle.cantidad }}</td>
 
-            <td>
-                {% if detalle.precio_original != None %}
-                    {{ detalle.precio_original|pesos }}
-                {% else %}
-                    Sin registro
+                        <td class="text-end">
+                            {% if detalle.precio_original != None %}
+                                {{ detalle.precio_original|pesos }}
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+
+                        <td class="text-end">
+                            {% if detalle.descuento_aplicado %}
+                                <span class="badge bg-danger">-{{ detalle.descuento_aplicado }}%</span>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+
+                        <td class="text-end">{{ detalle.precio_unitario|pesos }}</td>
+                        <td class="text-end fw-semibold">{{ detalle.subtotal|pesos }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-muted">No hay productos en esta venta.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+                {% if detalles %}
+                <tfoot>
+                    <tr>
+                        <th colspan="6" class="text-end">Total</th>
+                        <th class="text-end fs-5">{{ venta.total|pesos }}</th>
+                    </tr>
+                </tfoot>
                 {% endif %}
-            </td>
-
-            <td>
-                {% if detalle.descuento_aplicado != None %}
-                    {{ detalle.descuento_aplicado }}%
-                {% else %}
-                    Sin registro
-                {% endif %}
-            </td>
-
-            <td>{{ detalle.precio_unitario|pesos }}</td>
-            <td>{{ detalle.subtotal|pesos }}</td>
-        </tr>
-        {% empty %}
-        <tr>
-            <td colspan="5">No hay productos en esta venta.</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-
-<a href="{% url 'ventas:historial' %}"
-   class="btn btn-secondary">
-    Volver al historial
-</a>
+            </table>
+        </div>
+    </div>
+</div>
 
 {% if solicitudes %}
-<div class="card mt-4">
-    <div class="card-body">
-        <h5>Solicitudes de anulación</h5>
+<div class="card mb-4">
+    <div class="card-body p-4">
+        <h5 class="mb-3"><i class="bi bi-clock-history text-primary"></i> Solicitudes de anulación</h5>
 
         <div class="table-responsive">
             <table class="table table-sm align-middle">
@@ -207,9 +250,9 @@
 {% endif %}
 
 {% if puede_solicitar %}
-<div class="card mt-4">
-    <div class="card-body">
-        <h5>Solicitar anulación</h5>
+<div class="card mb-4">
+    <div class="card-body p-4">
+        <h5 class="mb-3"><i class="bi bi-x-octagon text-warning"></i> Solicitar anulación</h5>
 
         <p class="text-muted">
             La anulación debe aprobarla un administrador. Mientras tanto la venta
@@ -281,9 +324,9 @@
 </p>
 {% endif %}
 {% if es_admin and not venta.anulada %}
-<div class="card mt-4">
-    <div class="card-body">
-        <h5>Anular venta</h5>
+<div class="card mb-4 border-danger-subtle">
+    <div class="card-body p-4">
+        <h5 class="mb-3 text-danger"><i class="bi bi-x-octagon"></i> Anular venta</h5>
 
         <p class="text-muted">
             La anulación devolverá los productos al inventario.

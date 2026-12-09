@@ -170,6 +170,22 @@ body {
     text-align: center;
 }
 
+/* Páginas de detalle: recuadros con una cifra destacada */
+.dato-titulo {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #6c757d;
+    margin-bottom: 4px;
+}
+
+.dato-cifra {
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
 .content {
     flex-grow: 1;
     min-width: 0;

@@ -43,22 +43,6 @@
     object-fit: contain;
 }
 
-/* Detalle: cifras principales */
-.dato-titulo {
-    font-size: 0.8rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    color: #6c757d;
-    margin-bottom: 4px;
-}
-
-.dato-cifra {
-    font-size: 1.6rem;
-    font-weight: 700;
-    line-height: 1.2;
-}
-
 .dato-codigo {
     font-family: var(--bs-font-monospace);
     font-size: 1.25rem;
