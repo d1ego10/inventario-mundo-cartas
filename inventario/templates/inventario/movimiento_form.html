@@ -21,12 +21,17 @@
                     <label class="form-label" for="buscar-producto">
                         Buscar producto
                     </label>
-                    <input type="text"
-                           id="buscar-producto"
-                           class="form-control"
-                           placeholder="Escanea el código de barras o escribe SKU / nombre y presiona Enter"
-                           autocomplete="off"
-                           autofocus>
+                    <div class="input-group">
+                        <span class="input-group-text" title="Puedes escanear con la pistola">
+                            <i class="bi bi-upc-scan"></i>
+                        </span>
+                        <input type="text"
+                               id="buscar-producto"
+                               class="form-control"
+                               placeholder="Escanea el código de barras o escribe SKU / nombre y presiona Enter"
+                               autocomplete="off"
+                               autofocus>
+                    </div>
                     <div class="form-text" id="buscar-producto-ayuda">
                         Filtra la lista de abajo. Con el lector de códigos se elige el producto solo.
                     </div>

@@ -35,8 +35,13 @@
             {% csrf_token %}
             <div class="col-md-6">
                 <label for="codigo-escaneo" class="form-label">Escanea o escribe el código de barras / SKU</label>
-                <input type="text" id="codigo-escaneo" class="form-control form-control-lg"
-                       autocomplete="off" autofocus>
+                <div class="input-group input-group-lg">
+                    <span class="input-group-text" title="Puedes escanear con la pistola">
+                        <i class="bi bi-upc-scan"></i>
+                    </span>
+                    <input type="text" id="codigo-escaneo" class="form-control"
+                           autocomplete="off" autofocus>
+                </div>
             </div>
             <div class="col-md-2">
                 <label for="cantidad-escaneo" class="form-label">Cantidad</label>

@@ -388,9 +388,22 @@ def listar_movimientos(request):
     producto = request.GET.get("producto", "")
 
     if buscar:
+        # Código escaneado con la pistola (o SKU exacto): filtra por ese producto
+        exacto = list(Producto.objects.filter(
+            Q(codigo_barras=buscar) | Q(sku__iexact=buscar)
+        )[:2])
+
+        if len(exacto) == 1:
+            parametros = request.GET.copy()
+            parametros.pop("buscar", None)
+            parametros.pop("page", None)
+            parametros["producto"] = exacto[0].pk
+            return redirect(f"{request.path}?{parametros.urlencode()}")
+
         movimientos = movimientos.filter(
             Q(producto__nombre__icontains=buscar) |
-            Q(producto__sku__icontains=buscar)
+            Q(producto__sku__icontains=buscar) |
+            Q(producto__codigo_barras__icontains=buscar)
         )
 
     # Filtro exacto por producto (viene desde el detalle del producto)
@@ -451,9 +464,18 @@ def listar_productos(request):
     idioma = request.GET.get("idioma", "")
 
     if buscar:
+        # Código escaneado con la pistola (o SKU exacto): va directo al producto
+        exacto = list(productos.filter(
+            Q(codigo_barras=buscar) | Q(sku__iexact=buscar)
+        )[:2])
+
+        if len(exacto) == 1:
+            return redirect("inventario:producto_detalle", pk=exacto[0].pk)
+
         productos = productos.filter(
             Q(nombre__icontains=buscar) |
             Q(sku__icontains=buscar) |
+            Q(codigo_barras__icontains=buscar) |
             Q(edicion__icontains=buscar)
         )
 

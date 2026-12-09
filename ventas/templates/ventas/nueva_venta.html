@@ -14,20 +14,25 @@
 
 <form method="post"
       action="{% url 'ventas:escanear' %}"
-      class="d-flex gap-2 mb-3">
+      class="mb-3">
     {% csrf_token %}
 
-    <input type="text"
-           name="codigo"
-           class="form-control form-control-lg"
-           placeholder="Escanea el código de barras o escribe SKU / nombre y presiona Enter"
-           aria-label="Escanear o buscar producto"
-           autocomplete="off"
-           autofocus>
+    <div class="input-group input-group-lg">
+        <span class="input-group-text" title="Puedes escanear con la pistola">
+            <i class="bi bi-upc-scan"></i>
+        </span>
+        <input type="text"
+               name="codigo"
+               class="form-control"
+               placeholder="Escanea el código de barras o escribe SKU / nombre y presiona Enter"
+               aria-label="Escanear o buscar producto"
+               autocomplete="off"
+               autofocus>
 
-    <button type="submit" class="btn btn-primary btn-lg">
-        Buscar
-    </button>
+        <button type="submit" class="btn btn-primary">
+            Buscar
+        </button>
+    </div>
 </form>
 
 {% for message in messages %}

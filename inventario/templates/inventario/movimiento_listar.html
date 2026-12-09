@@ -1,4 +1,5 @@
 {% extends "inventario/base.html" %}
+{% load static %}
 
 {% block title %}Movimientos{% endblock %}
 
@@ -34,11 +35,19 @@
     {% endif %}
 
     <div class="col-md-3">
-        <input type="text"
-               name="buscar"
-               class="form-control"
-               placeholder="Producto o SKU"
-               value="{{ buscar }}">
+        <div class="input-group">
+            <span class="input-group-text" title="Puedes escanear con la pistola">
+                <i class="bi bi-upc-scan"></i>
+            </span>
+            <input type="search"
+                   name="buscar"
+                   id="buscar-producto"
+                   class="form-control"
+                   placeholder="Escanea o busca producto / SKU"
+                   aria-label="Buscar producto o escanear código de barras"
+                   autocomplete="off"
+                   value="{{ buscar }}">
+        </div>
     </div>
 
     <div class="col-md-2">
@@ -140,4 +149,8 @@
 </table>
 
 {% include "inventario/_paginacion.html" %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'inventario/js/producto_listar.js' %}"></script>
 {% endblock %}
