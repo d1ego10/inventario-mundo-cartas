@@ -11,18 +11,29 @@
     </a>
 </div>
 
-<form method="get" class="row g-2 mb-3">
-    <div class="col-md-6">
-        <input type="text"
-               name="buscar"
-               class="form-control"
-               placeholder="Buscar por nombre o sección"
-               value="{{ buscar }}">
+<form method="get" class="card card-body py-3 mb-3">
+    <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-6">
+        <label class="form-label small text-muted mb-0" for="buscar-categoria">Buscar</label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="search"
+                   name="buscar"
+                   id="buscar-categoria"
+                   class="form-control"
+                   placeholder="Nombre o sección"
+                   value="{{ buscar }}">
+        </div>
     </div>
 
-    <div class="col-md-3 d-flex gap-1">
-        <button type="submit" class="btn btn-secondary w-100">Buscar</button>
-        <a href="{% url 'inventario:categorias' %}" class="btn btn-outline-secondary">Limpiar</a>
+    <div class="col-12 col-md-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary boton-filtro">
+            <i class="bi bi-search"></i> Buscar
+        </button>
+        <a href="{% url 'inventario:categorias' %}" class="btn btn-outline-secondary boton-filtro">
+            <i class="bi bi-x-lg"></i> Limpiar
+        </a>
+    </div>
     </div>
 </form>
 

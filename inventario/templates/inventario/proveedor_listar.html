@@ -11,26 +11,38 @@
     </a>
 </div>
 
-<form method="get" class="row g-2 mb-3">
-    <div class="col-md-5">
-        <input type="text"
-               name="buscar"
-               class="form-control"
-               placeholder="Buscar por nombre o RUT"
-               value="{{ buscar }}">
+<form method="get" class="card card-body py-3 mb-3">
+    <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-5">
+        <label class="form-label small text-muted mb-0" for="buscar-proveedor">Buscar</label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="search"
+                   name="buscar"
+                   id="buscar-proveedor"
+                   class="form-control"
+                   placeholder="Nombre o RUT"
+                   value="{{ buscar }}">
+        </div>
     </div>
 
-    <div class="col-md-3">
-        <select name="estado" class="form-select">
-            <option value="">Todos los estados</option>
+    <div class="col-6 col-md-3">
+        <label class="form-label small text-muted mb-0" for="filtro-estado">Estado</label>
+        <select name="estado" id="filtro-estado" class="form-select">
+            <option value="">Todos</option>
             <option value="activo" {% if estado_seleccionado == "activo" %}selected{% endif %}>Activos</option>
             <option value="inactivo" {% if estado_seleccionado == "inactivo" %}selected{% endif %}>Inactivos</option>
         </select>
     </div>
 
-    <div class="col-md-3 d-flex gap-1">
-        <button type="submit" class="btn btn-secondary w-100">Filtrar</button>
-        <a href="{% url 'inventario:proveedores' %}" class="btn btn-outline-secondary">Limpiar</a>
+    <div class="col-12 col-md-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary boton-filtro">
+            <i class="bi bi-funnel"></i> Filtrar
+        </button>
+        <a href="{% url 'inventario:proveedores' %}" class="btn btn-outline-secondary boton-filtro">
+            <i class="bi bi-x-lg"></i> Limpiar
+        </a>
+    </div>
     </div>
 </form>
 
