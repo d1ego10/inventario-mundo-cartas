@@ -156,3 +156,8 @@ body {
     margin-top: auto;
     padding-top: 15px;
 }
+
+.boton-filtro {
+    min-width: 7.5rem;
+    white-space: nowrap;
+}

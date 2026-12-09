@@ -29,12 +29,14 @@
 </div>
 {% endif %}
 
-<form method="get" class="row g-2 mb-3">
+<form method="get" class="card card-body py-3 mb-3">
     {% if producto_filtrado %}
     <input type="hidden" name="producto" value="{{ producto_filtrado.id }}">
     {% endif %}
 
-    <div class="col-md-3">
+    <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-3">
+        <label class="form-label small text-muted mb-0" for="buscar-producto">Buscar</label>
         <div class="input-group">
             <span class="input-group-text" title="Puedes escanear con la pistola">
                 <i class="bi bi-upc-scan"></i>
@@ -50,17 +52,19 @@
         </div>
     </div>
 
-    <div class="col-md-2">
-        <select name="tipo" class="form-select">
-            <option value="">Todos los tipos</option>
+    <div class="col-6 col-md">
+        <label class="form-label small text-muted mb-0" for="filtro-tipo">Tipo</label>
+        <select name="tipo" id="filtro-tipo" class="form-select">
+            <option value="">Todos</option>
             <option value="ENTRADA" {% if tipo_seleccionado == "ENTRADA" %}selected{% endif %}>Entradas</option>
             <option value="SALIDA" {% if tipo_seleccionado == "SALIDA" %}selected{% endif %}>Salidas</option>
         </select>
     </div>
 
-    <div class="col-md-2">
-        <select name="proveedor" class="form-select">
-            <option value="">Todos los proveedores</option>
+    <div class="col-6 col-md">
+        <label class="form-label small text-muted mb-0" for="filtro-proveedor">Proveedor</label>
+        <select name="proveedor" id="filtro-proveedor" class="form-select">
+            <option value="">Todos</option>
             {% for proveedor in proveedores %}
             <option value="{{ proveedor.id }}"
                 {% if proveedor_seleccionado == proveedor.id %}selected{% endif %}>
@@ -70,28 +74,32 @@
         </select>
     </div>
 
-    <div class="col-md-2">
+    <div class="col-6 col-md">
+        <label class="form-label small text-muted mb-0" for="filtro-desde">Desde</label>
         <input type="date"
                name="desde"
+               id="filtro-desde"
                class="form-control"
-               title="Desde"
                value="{{ desde|date:'Y-m-d' }}">
     </div>
 
-    <div class="col-md-2">
+    <div class="col-6 col-md">
+        <label class="form-label small text-muted mb-0" for="filtro-hasta">Hasta</label>
         <input type="date"
                name="hasta"
+               id="filtro-hasta"
                class="form-control"
-               title="Hasta"
                value="{{ hasta|date:'Y-m-d' }}">
     </div>
 
-    <div class="col-md-1 d-flex gap-1">
-        <button type="submit" class="btn btn-secondary w-100">Filtrar</button>
+    <div class="col-12 col-md-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary boton-filtro">
+            <i class="bi bi-funnel"></i> Filtrar
+        </button>
+        <a href="{% url 'inventario:movimientos' %}" class="btn btn-outline-secondary boton-filtro">
+            <i class="bi bi-x-lg"></i> Limpiar
+        </a>
     </div>
-
-    <div class="col-12">
-        <a href="{% url 'inventario:movimientos' %}" class="small">Limpiar filtros</a>
     </div>
 </form>
 

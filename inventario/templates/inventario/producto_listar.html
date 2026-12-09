@@ -24,9 +24,10 @@
 {% include "inventario/_mensajes.html" %}
 
 
-<form method="get" class="row g-2 mb-3">
-
-    <div class="col-md-4">
+<form method="get" class="card card-body py-3 mb-3">
+    <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-4">
+        <label class="form-label small text-muted mb-0" for="buscar-producto">Buscar</label>
         <div class="input-group">
             <span class="input-group-text" title="Puedes escanear con la pistola">
                 <i class="bi bi-upc-scan"></i>
@@ -35,16 +36,17 @@
                 name="buscar"
                 id="buscar-producto"
                 class="form-control"
-                placeholder="Escanea el código o busca por nombre, SKU o edición"
+                placeholder="Escanea o busca nombre, SKU, edición"
                 aria-label="Buscar producto o escanear código de barras"
                 autocomplete="off"
                 value="{{ buscar }}">
         </div>
     </div>
 
-    <div class="col-md-3">
-        <select name="categoria" class="form-select">
-            <option value="">Todas las categorías</option>
+    <div class="col-6 col-md">
+        <label class="form-label small text-muted mb-0" for="filtro-categoria">Categoría</label>
+        <select name="categoria" id="filtro-categoria" class="form-select">
+            <option value="">Todas</option>
 
             {% for categoria in categorias %}
             <option value="{{ categoria.id }}"
@@ -55,18 +57,20 @@
         </select>
     </div>
 
-    <div class="col-md-2">
-        <select name="idioma" class="form-select">
-            <option value="">Todos los idiomas</option>
+    <div class="col-6 col-md">
+        <label class="form-label small text-muted mb-0" for="filtro-idioma">Idioma</label>
+        <select name="idioma" id="filtro-idioma" class="form-select">
+            <option value="">Todos</option>
             {% for valor, nombre in idiomas %}
             <option value="{{ valor }}" {% if idioma_seleccionado == valor %}selected{% endif %}>{{ nombre }}</option>
             {% endfor %}
         </select>
     </div>
 
-    <div class="col-md-3">
-        <select name="estado" class="form-select">
-            <option value="">Todos los estados</option>
+    <div class="col-6 col-md">
+        <label class="form-label small text-muted mb-0" for="filtro-estado">Estado</label>
+        <select name="estado" id="filtro-estado" class="form-select">
+            <option value="">Todos</option>
             <option value="disponible"
                 {% if estado_seleccionado == "disponible" %}selected{% endif %}>
                 Disponible
@@ -92,17 +96,17 @@
         </select>
     </div>
 
-    <div class="col-md-2 d-flex gap-1">
-        <button type="submit" class="btn btn-secondary w-100">
-            Filtrar
+    <div class="col-12 col-md-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary boton-filtro">
+            <i class="bi bi-funnel"></i> Filtrar
         </button>
-        <a href="{% url 'inventario:productos' %}"
-           class="btn btn-outline-secondary">
-            Limpiar
+        <a href="{% url 'inventario:productos' %}" class="btn btn-outline-secondary boton-filtro">
+            <i class="bi bi-x-lg"></i> Limpiar
         </a>
     </div>
+
     <div class="col-12">
-        <div class="form-check">
+        <div class="form-check mb-0">
             <input class="form-check-input"
                 type="checkbox"
                 name="descuento"
@@ -114,6 +118,7 @@
                 Solo productos con descuento
             </label>
         </div>
+    </div>
     </div>
 </form>
 

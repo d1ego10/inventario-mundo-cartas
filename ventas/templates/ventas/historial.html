@@ -9,26 +9,27 @@
     <h2 class="mb-0">Historial de ventas</h2>
 
     {% if es_admin %}
-    <a href="{% url 'ventas:solicitudes' %}" class="btn btn-outline-warning">
-        Solicitudes de anulación
+    <a href="{% url 'ventas:solicitudes' %}" class="btn btn-warning">
+        <i class="bi bi-x-octagon"></i> Solicitudes de anulación
     </a>
     {% endif %}
 </div>
 
-<form method="get" class="row g-2 mb-3">
-    <div class="col-md-3">
+<form method="get" class="card card-body py-3 mb-3">
+    <div class="row g-2 align-items-end">
+    <div class="col-6 col-md">
         <label class="form-label small text-muted mb-0" for="desde">Desde</label>
         <input type="date" id="desde" name="desde" class="form-control"
                value="{{ desde|date:'Y-m-d' }}">
     </div>
 
-    <div class="col-md-3">
+    <div class="col-6 col-md">
         <label class="form-label small text-muted mb-0" for="hasta">Hasta</label>
         <input type="date" id="hasta" name="hasta" class="form-control"
                value="{{ hasta|date:'Y-m-d' }}">
     </div>
 
-    <div class="col-md-2">
+    <div class="col-6 col-md">
         <label class="form-label small text-muted mb-0" for="estado">Estado</label>
         <select id="estado" name="estado" class="form-select">
             <option value="">Todas</option>
@@ -38,7 +39,7 @@
         </select>
     </div>
 
-    <div class="col-md-2">
+    <div class="col-6 col-md">
         <label class="form-label small text-muted mb-0" for="medio_pago">Medio de pago</label>
         <select id="medio_pago" name="medio_pago" class="form-select">
             <option value="">Todos</option>
@@ -50,7 +51,7 @@
     </div>
 
     {% if es_admin %}
-    <div class="col-md-2">
+    <div class="col-6 col-md">
         <label class="form-label small text-muted mb-0" for="vendedor">Vendedor</label>
         <select id="vendedor" name="vendedor" class="form-select">
             <option value="">Todos</option>
@@ -64,9 +65,14 @@
     </div>
     {% endif %}
 
-    <div class="col-md-2 d-flex align-items-end gap-1">
-        <button type="submit" class="btn btn-secondary w-100">Filtrar</button>
-        <a href="{% url 'ventas:historial' %}" class="btn btn-outline-secondary">Limpiar</a>
+    <div class="col-12 col-md-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary boton-filtro">
+            <i class="bi bi-funnel"></i> Filtrar
+        </button>
+        <a href="{% url 'ventas:historial' %}" class="btn btn-outline-secondary boton-filtro">
+            <i class="bi bi-x-lg"></i> Limpiar
+        </a>
+    </div>
     </div>
 </form>
 
