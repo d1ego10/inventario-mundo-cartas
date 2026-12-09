@@ -93,6 +93,29 @@ body {
 }
 
 /* Menú del usuario (abajo): se despliega con su nombre */
+.menu-usuario {
+    position: relative;
+}
+
+/* Opciones flotando sobre el botón, para que este no se mueva al abrir */
+.menu-usuario-opciones {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    margin-bottom: 6px;
+    padding: 6px;
+    background-color: #1e1d20;
+    border: 1px solid #3a383d;
+    border-radius: 10px;
+    box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.menu-usuario-opciones a,
+.menu-usuario-opciones .menu-boton {
+    white-space: nowrap;
+}
+
 .menu-usuario > summary {
     display: flex;
     align-items: center;
