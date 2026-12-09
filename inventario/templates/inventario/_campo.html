@@ -1,0 +1,5 @@
+{# Un campo de formulario: etiqueta, campo, ayuda y errores. Uso: {% include "inventario/_campo.html" with campo=form.nombre %} #}
+<label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+{{ campo }}
+{% if campo.help_text %}<div class="form-text">{{ campo.help_text }}</div>{% endif %}
+{% for error in campo.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}

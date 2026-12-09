@@ -97,6 +97,25 @@ def limitar_proveedores(campo, producto):
     campo.required = False
 
 
+def preparar_campos_producto(form):
+    """Clases de Bootstrap y textos en español para el formulario de producto."""
+    for campo in form.fields.values():
+        widget = campo.widget
+
+        if isinstance(widget, forms.CheckboxInput):
+            widget.attrs["class"] = "form-check-input"
+        elif isinstance(widget, forms.Select):
+            widget.attrs["class"] = "form-select"
+        else:
+            widget.attrs["class"] = "form-control"
+
+    form.fields["categoria"].label = "Categoría"
+    form.fields["categoria"].empty_label = "— Elige una categoría —"
+    form.fields["proveedor"].empty_label = "— Sin proveedor —"
+    form.fields["idioma"].choices = [("", "— No aplica —")] + list(Producto.IDIOMAS)
+    form.fields["descripcion"].widget.attrs["rows"] = 3
+
+
 class ProductoForm(forms.ModelForm):
     stock_inicial = forms.IntegerField(
         min_value=0,
@@ -161,6 +180,7 @@ class ProductoForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["categoria"].queryset = Categoria.objects.ordenadas()
         limitar_proveedores(self.fields["proveedor"], self.instance)
+        preparar_campos_producto(self)
 
     def clean_codigo_barras(self):
         return limpiar_codigo_barras(self.cleaned_data.get("codigo_barras"))
@@ -219,6 +239,7 @@ class ProductoEditarForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["categoria"].queryset = Categoria.objects.ordenadas()
         limitar_proveedores(self.fields["proveedor"], self.instance)
+        preparar_campos_producto(self)
 
     def clean_codigo_barras(self):
         return limpiar_codigo_barras(self.cleaned_data.get("codigo_barras"))

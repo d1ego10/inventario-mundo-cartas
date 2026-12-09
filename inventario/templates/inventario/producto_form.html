@@ -3,80 +3,159 @@
 {% block title %}Producto - Mundo Cartas{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'inventario/css/productos.css' %}">
+<link rel="stylesheet" href="{% static 'inventario/css/productos.css' %}?v=2">
 {% endblock %}
 
 {% block content %}
 
 <div class="producto-contenedor">
 
-    {% if editando %}
-        <h2 class="mb-4">Editar producto</h2>
-    {% else %}
-        <h2 class="mb-4">Nuevo producto</h2>
-    {% endif %}
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        {% if editando %}
+            <h2 class="mb-0">Editar producto</h2>
+        {% else %}
+            <h2 class="mb-0">Nuevo producto</h2>
+        {% endif %}
+        <a href="{% url 'inventario:productos' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Volver a productos
+        </a>
+    </div>
 
     <form method="post" enctype="multipart/form-data" class="producto-form">
         {% csrf_token %}
 
-        {{ form.non_field_errors }}
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+        {% endif %}
 
         <div class="row g-4">
 
-            <!-- DATOS DEL PRODUCTO -->
-            <div class="col-lg-7">
-                <div class="card h-100">
-                    <div class="card-body p-4">
+            <div class="col-lg-8 d-flex flex-column gap-4">
 
-                        <h5 class="mb-4">Datos del producto</h5>
+                {# 1. Qué es el producto #}
+                <div class="card">
+                    <div class="card-body p-4">
+                        <h5 class="mb-3"><i class="bi bi-box-seam text-primary"></i> Datos del producto</h5>
 
                         <div class="row g-3">
-                            {% for campo in form %}
-                                {% if campo.name != "imagen" %}
-
-                                <div class="{% if campo.name == 'nombre' or campo.name == 'descripcion' %}col-12{% else %}col-md-6{% endif %}">
-                                    <label class="form-label" for="{{ campo.id_for_label }}">
-                                        {{ campo.label }}
-                                    </label>
-
-                                    {{ campo }}
-                                    {{ campo.errors }}
-                                </div>
-
-                                {% endif %}
-                            {% endfor %}
+                            <div class="col-12">
+                                {% include "inventario/_campo.html" with campo=form.nombre %}
+                            </div>
+                            <div class="col-md-4">
+                                {% include "inventario/_campo.html" with campo=form.variante %}
+                            </div>
+                            <div class="col-md-4">
+                                {% include "inventario/_campo.html" with campo=form.idioma %}
+                            </div>
+                            <div class="col-md-4">
+                                {% include "inventario/_campo.html" with campo=form.edicion %}
+                            </div>
+                            <div class="col-12">
+                                {% include "inventario/_campo.html" with campo=form.descripcion %}
+                            </div>
                         </div>
-
                     </div>
                 </div>
-            </div>
-            <div class="col-lg-5">
-                <div class="card h-100">
-                    <div class="card-body p-4">
 
-                        <h5 class="mb-3">Imagen del producto</h5>
+                {# 2. Cómo se identifica y dónde va #}
+                <div class="card">
+                    <div class="card-body p-4">
+                        <h5 class="mb-3"><i class="bi bi-upc-scan text-primary"></i> Códigos y categoría</h5>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                {% include "inventario/_campo.html" with campo=form.sku %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ form.codigo_barras.id_for_label }}">{{ form.codigo_barras.label }}</label>
+                                <div class="input-group">
+                                    <span class="input-group-text" title="Puedes escanear con la pistola">
+                                        <i class="bi bi-upc-scan"></i>
+                                    </span>
+                                    {{ form.codigo_barras }}
+                                </div>
+                                {% for error in form.codigo_barras.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                            <div class="col-md-6">
+                                {% include "inventario/_campo.html" with campo=form.categoria %}
+                            </div>
+                            <div class="col-md-6">
+                                {% include "inventario/_campo.html" with campo=form.proveedor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {# 3. Precio, descuento y stock #}
+                <div class="card">
+                    <div class="card-body p-4">
+                        <h5 class="mb-3"><i class="bi bi-tag text-primary"></i> Precio y stock</h5>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ form.precio.id_for_label }}">{{ form.precio.label }}</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    {{ form.precio }}
+                                </div>
+                                {% for error in form.precio.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                            <div class="col-md-6">
+                                {% include "inventario/_campo.html" with campo=form.unidad_venta %}
+                            </div>
+
+                            {# Descuento: el interruptor y el porcentaje juntos #}
+                            <div class="col-12">
+                                <div class="descuento-caja">
+                                    <div class="form-check form-switch mb-0">
+                                        {{ form.descuento_activo }}
+                                        <label class="form-check-label" for="{{ form.descuento_activo.id_for_label }}">
+                                            {{ form.descuento_activo.label }}
+                                        </label>
+                                    </div>
+                                    <div class="input-group descuento-porcentaje">
+                                        {{ form.descuento }}
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                                {% for error in form.descuento.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+
+                            {% if form.stock_inicial %}
+                            <div class="col-md-6">
+                                {% include "inventario/_campo.html" with campo=form.stock_inicial %}
+                            </div>
+                            {% endif %}
+                            <div class="col-md-6">
+                                {% include "inventario/_campo.html" with campo=form.stock_minimo %}
+                                <div class="form-text">Bajo esta cantidad aparece en alertas de stock.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            {# Imagen #}
+            <div class="col-lg-4">
+                <div class="card producto-imagen-card">
+                    <div class="card-body p-4">
+                        <h5 class="mb-3"><i class="bi bi-image text-primary"></i> Imagen</h5>
 
                         <div class="producto-imagen-box mb-3">
-
                             {% if editando and form.instance.imagen %}
                                 <img src="{{ form.instance.imagen.url }}"
                                     alt="Imagen del producto"
                                     class="producto-imagen">
                             {% else %}
                                 <span class="text-muted">
+                                    <i class="bi bi-image fs-1 d-block text-center"></i>
                                     Sin imagen
                                 </span>
                             {% endif %}
-
                         </div>
 
-                        <label class="form-label">
-                            {{ form.imagen.label }}
-                        </label>
-
-                        {{ form.imagen }}
-                        {{ form.imagen.errors }}
-
+                        {% include "inventario/_campo.html" with campo=form.imagen %}
                     </div>
                 </div>
             </div>
@@ -84,8 +163,8 @@
         </div>
 
         <div class="mt-4 d-flex gap-2">
-            <button type="submit" class="btn btn-dark">
-                Guardar
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-lg"></i> Guardar
             </button>
 
             <a href="{% url 'inventario:productos' %}"
@@ -100,5 +179,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'inventario/js/producto_form.js' %}"></script>
+<script src="{% static 'inventario/js/producto_form.js' %}?v=2"></script>
 {% endblock %}
