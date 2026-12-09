@@ -5,7 +5,7 @@
 {% block title %}Detalle de producto{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'inventario/css/productos.css' %}">
+<link rel="stylesheet" href="{% static 'inventario/css/productos.css' %}?v=3">
 <link rel="stylesheet" href="{% static 'inventario/css/contacto.css' %}">
 {% endblock %}
 
@@ -13,87 +13,166 @@
 
 <div class="producto-contenedor">
 
-    <h2 class="mb-4">{{ producto.nombre }}</h2>
+    {# Encabezado: nombre, estado y acciones #}
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+        <div>
+            <h2 class="mb-1">{{ producto.nombre }}</h2>
+            <div class="d-flex align-items-center flex-wrap gap-2 text-muted">
+                {% if not producto.activo %}
+                    <span class="badge bg-secondary">Inactivo</span>
+                {% elif producto.stock_actual == 0 %}
+                    <span class="badge bg-dark">Agotado</span>
+                {% elif producto.stock_actual <= producto.stock_minimo %}
+                    <span class="badge bg-warning text-dark">Stock bajo</span>
+                {% else %}
+                    <span class="badge bg-success">Disponible</span>
+                {% endif %}
+                <span><i class="bi bi-tags"></i> {{ producto.categoria }}</span>
+                {% if producto.variante %}<span>· {{ producto.variante }}</span>{% endif %}
+            </div>
+        </div>
 
-    <div class="row g-4 mb-4">
-        <div class="col-lg-7">
+        <div class="d-flex gap-2">
+            {% if es_admin and producto.activo %}
+            <a href="{% url 'inventario:producto_editar' producto.id %}" class="btn btn-primary">
+                <i class="bi bi-pencil"></i> Editar
+            </a>
+            {% endif %}
+            <a href="{% url 'inventario:productos' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Volver a productos
+            </a>
+        </div>
+    </div>
+
+    {# Cifras principales #}
+    <div class="row g-3 mb-4">
+        <div class="col-sm-4">
             <div class="card h-100">
-                <div class="card-body p-4">
-
-                    <h5 class="mb-4">Información del producto</h5>
-
-                    <p><strong>SKU:</strong> {{ producto.sku }}</p>
-                    <p><strong>Código de barras:</strong> {{ producto.codigo_barras|default:"Sin código" }}</p>
-                    <p><strong>Variante:</strong> {{ producto.variante|default:"—" }}</p>
-                    <p><strong>Idioma:</strong> {{ producto.get_idioma_display|default:"Sin indicar" }}</p>
-                    <p><strong>Edición:</strong> {{ producto.edicion|default:"—" }}</p>
-                    <p><strong>Categoría:</strong> {{ producto.categoria }}</p>
-                    <p><strong>Unidad de venta:</strong> {{ producto.unidad_venta }}</p>
+                <div class="card-body">
+                    <div class="dato-titulo"><i class="bi bi-cash-coin"></i> Precio de venta</div>
                     {% if producto.descuento_activo and producto.descuento > 0 %}
-                        <p>
-                            <strong>Precio original:</strong>
+                        <div class="dato-cifra">{{ producto.precio_final|pesos }}</div>
+                        <div class="small">
                             <del class="text-muted">{{ producto.precio|pesos }}</del>
-                        </p>
-
-                        <p>
-                            <strong>Descuento:</strong>
-                            {{ producto.descuento }}%
-                        </p>
-
-                        <p>
-                            <strong>Precio final:</strong>
-                            <strong>{{ producto.precio_final|pesos }}</strong>
-                        </p>
+                            <span class="badge bg-danger ms-1">-{{ producto.descuento }}%</span>
+                        </div>
                     {% else %}
-                        <p><strong>Precio:</strong> {{ producto.precio|pesos }}</p>
+                        <div class="dato-cifra">{{ producto.precio|pesos }}</div>
+                        <div class="small text-muted">Sin descuento</div>
                     {% endif %}
-                    <p><strong>Stock actual:</strong> {{ producto.stock_actual }}</p>
-                    <p><strong>Stock mínimo:</strong> {{ producto.stock_minimo }}</p>
-
-                    <p>
-                        <strong>Estado:</strong>
-
-                        {% if not producto.activo %}
-                            <span class="badge bg-secondary">Inactivo</span>
-                        {% elif producto.stock_actual == 0 %}
-                            <span class="badge bg-dark">Agotado</span>
-                        {% elif producto.stock_actual <= producto.stock_minimo %}
-                            <span class="badge bg-secondary">Stock bajo</span>
-                        {% else %}
-                            <span class="badge bg-success">Disponible</span>
-                        {% endif %}
-                    </p>
-
                 </div>
             </div>
         </div>
+
+        <div class="col-sm-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="dato-titulo"><i class="bi bi-box-seam"></i> Stock actual</div>
+                    <div class="dato-cifra {% if producto.stock_actual == 0 %}text-danger{% elif producto.stock_actual <= producto.stock_minimo %}text-warning-emphasis{% endif %}">
+                        {{ producto.stock_actual }}
+                        <span class="fs-6 fw-normal text-muted">{{ producto.unidad_venta }}</span>
+                    </div>
+                    <div class="small text-muted">Mínimo: {{ producto.stock_minimo }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="dato-titulo"><i class="bi bi-upc-scan"></i> Código de barras</div>
+                    {% if producto.codigo_barras %}
+                        <div class="dato-cifra dato-codigo">{{ producto.codigo_barras }}</div>
+                    {% else %}
+                        <div class="dato-cifra text-muted fs-5">Sin código</div>
+                    {% endif %}
+                    <div class="small text-muted">SKU: {{ producto.sku }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        {# Ficha con los datos del producto #}
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    <h5 class="mb-3"><i class="bi bi-card-list text-primary"></i> Ficha del producto</h5>
+
+                    <dl class="ficha mb-0">
+                        <div class="ficha-fila">
+                            <dt>SKU</dt>
+                            <dd>{{ producto.sku }}</dd>
+                        </div>
+                        <div class="ficha-fila">
+                            <dt>Código de barras</dt>
+                            <dd>{{ producto.codigo_barras|default:"Sin código" }}</dd>
+                        </div>
+                        <div class="ficha-fila">
+                            <dt>Categoría</dt>
+                            <dd>{{ producto.categoria }}</dd>
+                        </div>
+                        <div class="ficha-fila">
+                            <dt>Variante</dt>
+                            <dd>{{ producto.variante|default:"—" }}</dd>
+                        </div>
+                        <div class="ficha-fila">
+                            <dt>Idioma</dt>
+                            <dd>{{ producto.get_idioma_display|default:"No aplica" }}</dd>
+                        </div>
+                        <div class="ficha-fila">
+                            <dt>Edición o set</dt>
+                            <dd>{{ producto.edicion|default:"—" }}</dd>
+                        </div>
+                        <div class="ficha-fila">
+                            <dt>Unidad de venta</dt>
+                            <dd>{{ producto.unidad_venta }}</dd>
+                        </div>
+                        <div class="ficha-fila">
+                            <dt>Precio base</dt>
+                            <dd>{{ producto.precio|pesos }}</dd>
+                        </div>
+                        <div class="ficha-fila">
+                            <dt>Descuento</dt>
+                            <dd>
+                                {% if producto.descuento_activo and producto.descuento > 0 %}
+                                    {{ producto.descuento }}% (precio final {{ producto.precio_final|pesos }})
+                                {% else %}
+                                    Sin descuento
+                                {% endif %}
+                            </dd>
+                        </div>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        {# Imagen #}
         <div class="col-lg-5">
             <div class="card h-100">
                 <div class="card-body p-4">
-
-                    <h5 class="mb-3">Imagen del producto</h5>
+                    <h5 class="mb-3"><i class="bi bi-image text-primary"></i> Imagen</h5>
 
                     <div class="producto-imagen-box">
-
                         {% if producto.imagen %}
                             <img src="{{ producto.imagen.url }}"
                                 alt="{{ producto.nombre }}"
                                 class="producto-imagen">
                         {% else %}
-                            <span class="text-muted">Sin imagen</span>
+                            <span class="text-muted text-center">
+                                <i class="bi bi-image fs-1 d-block"></i>
+                                Sin imagen
+                            </span>
                         {% endif %}
-
                     </div>
-
                 </div>
             </div>
         </div>
-
     </div>
 
     <div class="card mb-4">
         <div class="card-body p-4">
-            <h5 class="mb-3">Descripción</h5>
+            <h5 class="mb-3"><i class="bi bi-text-paragraph text-primary"></i> Descripción</h5>
 
             {% if producto.descripcion %}
                 {{ producto.descripcion|linebreaks }}
@@ -106,7 +185,7 @@
     {% if es_admin %}
     <div class="card mb-4">
         <div class="card-body p-4">
-            <h5 class="mb-3">Proveedor</h5>
+            <h5 class="mb-3"><i class="bi bi-truck text-primary"></i> Proveedor</h5>
 
             {% if reposicion %}
                 <p class="mb-2">
@@ -129,10 +208,10 @@
     <div class="card mb-4">
         <div class="card-body p-4">
 
-            <h4 class="mb-3">Últimos movimientos</h4>
+            <h5 class="mb-3"><i class="bi bi-clock-history text-primary"></i> Últimos movimientos</h5>
 
             <div class="table-responsive">
-                <table class="table table-bordered table-hover">
+                <table class="table table-hover align-middle mb-0">
                     <thead>
                         <tr>
                             <th>Fecha</th>
@@ -197,11 +276,6 @@
         </div>
     </div>
     {% endif %}
-
-    <a href="{% url 'inventario:productos' %}"
-       class="btn btn-outline-secondary">
-        Volver a productos
-    </a>
 
 </div>
 
