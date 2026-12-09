@@ -97,8 +97,8 @@ def limitar_proveedores(campo, producto):
     campo.required = False
 
 
-def preparar_campos_producto(form):
-    """Clases de Bootstrap y textos en español para el formulario de producto."""
+def aplicar_bootstrap(form):
+    """Pone las clases de Bootstrap a todos los campos del formulario."""
     for campo in form.fields.values():
         widget = campo.widget
 
@@ -108,6 +108,11 @@ def preparar_campos_producto(form):
             widget.attrs["class"] = "form-select"
         else:
             widget.attrs["class"] = "form-control"
+
+
+def preparar_campos_producto(form):
+    """Clases de Bootstrap y textos en español para el formulario de producto."""
+    aplicar_bootstrap(form)
 
     form.fields["categoria"].label = "Categoría"
     form.fields["categoria"].empty_label = "— Elige una categoría —"
@@ -324,6 +329,14 @@ class ProveedorForm(forms.ModelForm):
             "facebook": "Ej: tiendamayorista (lo que va después de facebook.com/)",
             "canal_preferido": "Por dónde se le piden las reposiciones.",
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        aplicar_bootstrap(self)
+        self.fields["rut"].label = "RUT"
+        self.fields["canal_preferido"].choices = (
+            [("", "— Sin definir —")] + list(Proveedor.CANALES)
+        )
 
     def clean_nombre(self):
         nombre = self.cleaned_data["nombre"].strip()

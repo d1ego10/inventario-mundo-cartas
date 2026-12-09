@@ -3,21 +3,113 @@
 {% block title %}Proveedor{% endblock %}
 
 {% block content %}
-<div class="col-md-6 mx-auto">
-    <h2>{% if editando %}Editar proveedor{% else %}Nuevo proveedor{% endif %}</h2>
+<div class="row justify-content-center">
+<div class="col-xl-9">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <h2 class="mb-0">{% if editando %}Editar proveedor{% else %}Nuevo proveedor{% endif %}</h2>
+        <a href="{% url 'inventario:proveedores' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Volver a proveedores
+        </a>
+    </div>
 
     <form method="post">
         {% csrf_token %}
-        {{ form.as_p }}
 
-        <button type="submit" class="btn btn-primary">
-            Guardar
-        </button>
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+        {% endif %}
 
-        <a href="{% url 'inventario:proveedores' %}"
-           class="btn btn-secondary">
-            Cancelar
-        </a>
+        {# 1. Quién es #}
+        <div class="card mb-4">
+            <div class="card-body p-4">
+                <h5 class="mb-3"><i class="bi bi-truck text-primary"></i> Datos del proveedor</h5>
+
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        {% include "inventario/_campo.html" with campo=form.nombre %}
+                    </div>
+                    <div class="col-md-4">
+                        {% include "inventario/_campo.html" with campo=form.rut %}
+                        <div class="form-text">Con guion, ej: 12345678-9</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# 2. Cómo se le contacta #}
+        <div class="card mb-4">
+            <div class="card-body p-4">
+                <h5 class="mb-3"><i class="bi bi-chat-dots text-primary"></i> Contacto</h5>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="{{ form.telefono.id_for_label }}">{{ form.telefono.label }}</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-whatsapp"></i></span>
+                            {{ form.telefono }}
+                        </div>
+                        <div class="form-text">{{ form.telefono.help_text }}</div>
+                        {% for error in form.telefono.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label" for="{{ form.correo.id_for_label }}">{{ form.correo.label }}</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                            {{ form.correo }}
+                        </div>
+                        {% for error in form.correo.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label" for="{{ form.instagram.id_for_label }}">{{ form.instagram.label }}</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-instagram"></i></span>
+                            {{ form.instagram }}
+                        </div>
+                        <div class="form-text">{{ form.instagram.help_text }}</div>
+                        {% for error in form.instagram.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label" for="{{ form.facebook.id_for_label }}">{{ form.facebook.label }}</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-facebook"></i></span>
+                            {{ form.facebook }}
+                        </div>
+                        <div class="form-text">{{ form.facebook.help_text }}</div>
+                        {% for error in form.facebook.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="col-md-6">
+                        {% include "inventario/_campo.html" with campo=form.canal_preferido %}
+                    </div>
+
+                    <div class="col-md-6 d-flex align-items-center">
+                        <div class="form-check form-switch mt-md-4">
+                            {{ form.activo }}
+                            <label class="form-check-label" for="{{ form.activo.id_for_label }}">
+                                Proveedor activo
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-lg"></i> Guardar
+            </button>
+
+            <a href="{% url 'inventario:proveedores' %}"
+               class="btn btn-outline-secondary">
+                Cancelar
+            </a>
+        </div>
     </form>
+
+</div>
 </div>
 {% endblock %}
