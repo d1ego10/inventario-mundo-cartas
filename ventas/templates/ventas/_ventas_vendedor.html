@@ -1,0 +1,35 @@
+{% load formato %}
+{# Cuánto vendió cada vendedor en la caja. Uso: {% include "ventas/_ventas_vendedor.html" with vendedores=... %} #}
+<div class="card mb-4">
+    <div class="card-body p-4">
+        <h5 class="mb-3"><i class="bi bi-people text-primary"></i> Ventas por vendedor</h5>
+
+        {% for vendedor in vendedores %}
+        <div class="vendedor-fila">
+            <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2">
+                <div>
+                    <i class="bi bi-person-circle text-muted"></i>
+                    <span class="fw-semibold">{{ vendedor.nombre }}</span>
+                    <span class="text-muted small">· {{ vendedor.cantidad }} venta{{ vendedor.cantidad|pluralize }}</span>
+                </div>
+                <div>
+                    <span class="fs-5 fw-bold">{{ vendedor.total|pesos }}</span>
+                    <span class="text-muted small">({{ vendedor.porcentaje }}%)</span>
+                </div>
+            </div>
+
+            <div class="progress vendedor-barra my-2" role="progressbar"
+                 aria-label="Parte de {{ vendedor.nombre }} en el total"
+                 aria-valuenow="{{ vendedor.porcentaje }}" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar" data-ancho="{{ vendedor.porcentaje }}"></div>
+            </div>
+
+            <div class="small text-muted">
+                {% for medio in vendedor.medios %}{{ medio.nombre }} {{ medio.total|pesos }}{% if not forloop.last %} · {% endif %}{% endfor %}
+            </div>
+        </div>
+        {% empty %}
+        <p class="text-muted small mb-0">Todavía no hay ventas en esta caja.</p>
+        {% endfor %}
+    </div>
+</div>

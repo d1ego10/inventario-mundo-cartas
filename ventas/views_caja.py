@@ -166,6 +166,7 @@ def detalle_caja(request, pk):
         "caja": caja,
         "es_admin": es_admin,
         "medios": servicio.medios_guardados(caja),
+        "vendedores": servicio.ventas_por_vendedor(caja.ventas.all()),
         "conteo": servicio.conteo_detallado(caja),
         "movimientos": caja.movimientos.select_related("usuario").order_by("fecha", "id"),
         "ventas": caja.ventas.select_related("vendedor").order_by("fecha", "id"),

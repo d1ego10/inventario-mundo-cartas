@@ -5,7 +5,7 @@
 {% block title %}Caja #{{ caja.id }}{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'ventas/css/caja.css' %}">
+<link rel="stylesheet" href="{% static 'ventas/css/caja.css' %}?v=2">
 {% endblock %}
 
 {% block content %}
@@ -89,6 +89,8 @@
         <a href="{% url 'ventas:historial' %}?caja={{ caja.id }}" class="small">Ver las ventas de esta caja</a>
     </div>
 </div>
+
+{% include "ventas/_ventas_vendedor.html" with vendedores=vendedores %}
 
 <div class="row g-4 mb-4">
     <div class="col-lg-6">
@@ -192,4 +194,8 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'ventas/js/caja.js' %}?v=2"></script>
 {% endblock %}

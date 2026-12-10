@@ -39,6 +39,25 @@
     color: #adb5bd;
 }
 
+/* Ventas por vendedor */
+.vendedor-fila {
+    padding: 12px 0;
+    border-bottom: 1px solid #eef0f2;
+}
+
+.vendedor-fila:first-of-type {
+    padding-top: 0;
+}
+
+.vendedor-fila:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.vendedor-barra {
+    height: 8px;
+}
+
 /* Cierre: tabla de conteo de billetes y monedas */
 .conteo-tabla input {
     max-width: 7rem;

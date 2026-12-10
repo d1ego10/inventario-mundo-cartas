@@ -72,6 +72,13 @@
     actualizar();
 })();
 
+// Ventas por vendedor: ancho de cada barra según su porcentaje
+(function () {
+    document.querySelectorAll("[data-ancho]").forEach(function (barra) {
+        barra.style.width = (parseInt(barra.dataset.ancho, 10) || 0) + "%";
+    });
+})();
+
 // Botones con data-confirmar="pregunta": piden confirmación antes de enviar.
 (function () {
     document.querySelectorAll("[data-confirmar]").forEach(function (boton) {

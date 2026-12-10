@@ -111,6 +111,46 @@ def totales_por_medio(ventas):
     return medios
 
 
+def ventas_por_vendedor(ventas):
+    """
+    Lo que vendió cada vendedor (ventas no anuladas), de mayor a menor,
+    con el detalle por medio de pago.
+    """
+    nombres = dict(Venta.MEDIOS_PAGO)
+    vendedores = {}
+
+    filas = (
+        ventas.filter(anulada=False)
+        .values("vendedor__username", "medio_pago")
+        .annotate(total=Sum("total"), cantidad=Count("id"))
+    )
+
+    for fila in filas:
+        vendedor = vendedores.setdefault(fila["vendedor__username"], {
+            "nombre": fila["vendedor__username"],
+            "total": Decimal("0"),
+            "cantidad": 0,
+            "medios": [],
+        })
+        vendedor["total"] += fila["total"] or Decimal("0")
+        vendedor["cantidad"] += fila["cantidad"]
+        vendedor["medios"].append({
+            "nombre": nombres.get(fila["medio_pago"], "Sin registrar"),
+            "total": fila["total"] or Decimal("0"),
+        })
+
+    resultado = sorted(vendedores.values(), key=lambda v: (-v["total"], v["nombre"]))
+    total_general = sum(v["total"] for v in resultado)
+
+    for vendedor in resultado:
+        vendedor["medios"].sort(key=lambda m: -m["total"])
+        vendedor["porcentaje"] = (
+            round(vendedor["total"] * 100 / total_general) if total_general else 0
+        )
+
+    return resultado
+
+
 def suma_movimientos(caja, tipo):
     return caja.movimientos.filter(tipo=tipo).aggregate(
         total=Sum("monto")
@@ -141,6 +181,7 @@ def resumen_caja(caja):
         "total_ventas": sum(m["total"] for m in medios),
         "cantidad_ventas": validas.count(),
         "anuladas": caja.ventas.filter(anulada=True).count(),
+        "vendedores": ventas_por_vendedor(caja.ventas.all()),
         "ventas_efectivo": next(m["total"] for m in medios if m["codigo"] == "EFECTIVO"),
         "ingresos": suma_movimientos(caja, "INGRESO"),
         "retiros": suma_movimientos(caja, "RETIRO"),

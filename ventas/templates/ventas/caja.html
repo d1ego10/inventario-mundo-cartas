@@ -5,7 +5,7 @@
 {% block title %}Caja{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'ventas/css/caja.css' %}">
+<link rel="stylesheet" href="{% static 'ventas/css/caja.css' %}?v=2">
 {% endblock %}
 
 {% block content %}
@@ -152,6 +152,8 @@
     </div>
 </div>
 
+{% include "ventas/_ventas_vendedor.html" with vendedores=resumen.vendedores %}
+
 <div class="card mb-4">
     <div class="card-body p-4">
         <h5 class="mb-1"><i class="bi bi-arrow-left-right text-primary"></i> Ingresos y retiros de efectivo</h5>
@@ -230,4 +232,8 @@
 </div>
 
 {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'ventas/js/caja.js' %}?v=2"></script>
 {% endblock %}
