@@ -30,6 +30,13 @@ from .models import (
 
 PRODUCTOS_POR_PAGINA = 12
 
+# Ventas rápidas: cosas que no están en el inventario
+LARGO_DESCRIPCION_RAPIDA = 100
+MAX_CANTIDAD_RAPIDA = 999
+
+# Botones de acceso rápido en "Venta rápida"
+SUGERENCIAS_RAPIDAS = ["Torneo", "Bebida", "Snack", "Impresión"]
+
 # Intentos fallidos de contraseña de administrador permitidos por día
 # antes de bloquear "aprobar ahora" para ese vendedor.
 MAX_INTENTOS_ADMIN = 3
@@ -50,6 +57,35 @@ def leer_monto(texto):
         return None
 
     return Decimal(limpio)
+
+
+def leer_items_rapidos(request):
+    """
+    Ítems de venta rápida guardados en la sesión, ya validados.
+    Cada uno: {"id", "descripcion", "cantidad", "precio", "subtotal"}.
+    """
+    items = []
+
+    for item in request.session.get("venta_rapida", []):
+        try:
+            cantidad = int(item["cantidad"])
+            precio = Decimal(str(item["precio"]))
+            descripcion = str(item["descripcion"]).strip()
+        except (KeyError, TypeError, ValueError, ArithmeticError):
+            continue
+
+        if not descripcion or cantidad <= 0 or precio <= 0:
+            continue
+
+        items.append({
+            "id": item.get("id"),
+            "descripcion": descripcion,
+            "cantidad": cantidad,
+            "precio": precio,
+            "subtotal": precio * cantidad,
+        })
+
+    return items
 
 
 def volver_a_nueva_venta(request):
@@ -152,6 +188,9 @@ def nueva_venta(request):
 
         total += subtotal
 
+    rapidos = leer_items_rapidos(request)
+    total += sum(item["subtotal"] for item in rapidos)
+
     return render(request, "ventas/nueva_venta.html", {
         "productos": pagina,
         "pagina": pagina,
@@ -165,9 +204,15 @@ def nueva_venta(request):
         "idiomas": Producto.IDIOMAS,
         "idioma_seleccionado": idioma,
         "items": items,
+        "rapidos": rapidos,
+        "hay_carrito": bool(items or rapidos),
+        "sugerencias_rapidas": SUGERENCIAS_RAPIDAS,
         "total": total,
         "medios_pago": Venta.MEDIOS_PAGO,
-        "unidades": sum(item["cantidad"] for item in items),
+        "unidades": (
+            sum(item["cantidad"] for item in items)
+            + sum(item["cantidad"] for item in rapidos)
+        ),
         "buscar": buscar,
     })
 
@@ -296,10 +341,69 @@ def quitar_producto(request, pk):
 
 @login_required
 @require_POST
+def agregar_rapido(request):
+    """Agrega al carrito algo que no está en el inventario."""
+    verificar_vendedor(request)
+
+    descripcion = " ".join(request.POST.get("descripcion", "").split())
+    cantidad_texto = request.POST.get("cantidad", "1").strip() or "1"
+    precio = leer_monto(request.POST.get("precio", ""))
+
+    if not descripcion:
+        messages.error(request, "Escribe qué se vendió.")
+        return volver_a_nueva_venta(request)
+
+    if len(descripcion) > LARGO_DESCRIPCION_RAPIDA:
+        messages.error(
+            request,
+            f"La descripción puede tener hasta {LARGO_DESCRIPCION_RAPIDA} caracteres."
+        )
+        return volver_a_nueva_venta(request)
+
+    if not cantidad_texto.isdigit() or not 1 <= int(cantidad_texto) <= MAX_CANTIDAD_RAPIDA:
+        messages.error(request, "La cantidad debe ser un número entre 1 y 999.")
+        return volver_a_nueva_venta(request)
+
+    if precio is None or precio <= 0:
+        messages.error(request, "Indica el precio de lo que se vendió.")
+        return volver_a_nueva_venta(request)
+
+    rapidos = request.session.get("venta_rapida", [])
+    siguiente_id = max((item.get("id", 0) for item in rapidos), default=0) + 1
+
+    rapidos.append({
+        "id": siguiente_id,
+        "descripcion": descripcion,
+        "cantidad": int(cantidad_texto),
+        "precio": str(precio),
+    })
+    request.session["venta_rapida"] = rapidos
+
+    messages.success(request, f"Agregado: {descripcion} (venta rápida).")
+
+    return volver_a_nueva_venta(request)
+
+
+@login_required
+@require_POST
+def quitar_rapido(request, item_id):
+    verificar_vendedor(request)
+
+    request.session["venta_rapida"] = [
+        item for item in request.session.get("venta_rapida", [])
+        if item.get("id") != item_id
+    ]
+
+    return volver_a_nueva_venta(request)
+
+
+@login_required
+@require_POST
 def vaciar_carrito(request):
     verificar_vendedor(request)
 
     request.session.pop("carrito", None)
+    request.session.pop("venta_rapida", None)
 
     return volver_a_nueva_venta(request)
 
@@ -310,8 +414,9 @@ def confirmar_venta(request):
     verificar_vendedor(request)
 
     carrito = request.session.get("carrito", {})
+    rapidos = leer_items_rapidos(request)
 
-    if not carrito:
+    if not carrito and not rapidos:
         messages.error(request, "El carrito está vacío.")
         return redirect("ventas:nueva")
 
@@ -390,6 +495,21 @@ def confirmar_venta(request):
 
                 total += subtotal
 
+            # Ventas rápidas: quedan registradas pero no mueven stock
+            for item in rapidos:
+                DetalleVenta.objects.create(
+                    venta=venta,
+                    producto=None,
+                    descripcion=item["descripcion"],
+                    cantidad=item["cantidad"],
+                    precio_original=item["precio"],
+                    descuento_aplicado=0,
+                    precio_unitario=item["precio"],
+                    subtotal=item["subtotal"],
+                )
+
+                total += item["subtotal"]
+
             if monto_recibido is not None and monto_recibido < total:
                 raise ValueError(
                     f"El monto recibido ({pesos(monto_recibido)}) "
@@ -411,6 +531,7 @@ def confirmar_venta(request):
         return redirect("ventas:nueva")
 
     request.session.pop("carrito", None)
+    request.session.pop("venta_rapida", None)
 
     mensaje = (
         f"Venta #{venta.id} registrada correctamente "
@@ -524,6 +645,10 @@ def ejecutar_anulacion(venta, usuario, motivo):
 
     for detalle in venta.detalles.select_related("producto"):
         producto = detalle.producto
+
+        # Las ventas rápidas no tienen stock que devolver
+        if producto is None:
+            continue
 
         Producto.objects.filter(pk=producto.pk).update(
             stock_actual=F("stock_actual") + detalle.cantidad

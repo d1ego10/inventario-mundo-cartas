@@ -103,7 +103,8 @@
                     {% for detalle in solicitud.productos %}
                     <li class="d-flex justify-content-between gap-2 py-1 border-bottom">
                         <span>
-                            {{ detalle.cantidad }} × {{ detalle.producto.nombre }}
+                            {{ detalle.cantidad }} × {{ detalle.nombre }}
+                            {% if detalle.es_rapida %}<span class="badge text-bg-warning">Venta rápida</span>{% endif %}
                             {% if detalle.producto.variante %}<span class="text-muted">({{ detalle.producto.variante }})</span>{% endif %}
                             {% if detalle.producto.idioma %}<span class="etiqueta-idioma"><i class="bi bi-translate"></i> {{ detalle.producto.get_idioma_display }}</span>{% endif %}
                         </span>
@@ -139,7 +140,7 @@
                             <span class="text-nowrap">{{ siguiente.total|pesos }}</span>
                         </div>
                         <div class="text-muted">
-                            {% for detalle in siguiente.detalles.all %}{{ detalle.cantidad }} × {{ detalle.producto.nombre }}{% if detalle.producto.variante %} ({{ detalle.producto.variante }}){% endif %}{% if detalle.producto.idioma %} [{{ detalle.producto.get_idioma_display }}]{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+                            {% for detalle in siguiente.detalles.all %}{{ detalle.cantidad }} × {{ detalle.nombre }}{% if detalle.producto.variante %} ({{ detalle.producto.variante }}){% endif %}{% if detalle.producto.idioma %} [{{ detalle.producto.get_idioma_display }}]{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
                         </div>
                     </li>
                     {% empty %}

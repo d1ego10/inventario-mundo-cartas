@@ -6,6 +6,24 @@
     });
 })();
 
+// Venta rápida: los botones de sugerencia escriben la descripción
+(function () {
+    var descripcion = document.getElementById("rapida-descripcion");
+    var precio = document.getElementById("rapida-precio");
+
+    if (!descripcion || !precio) {
+        return;
+    }
+
+    document.querySelectorAll("[data-sugerencia]").forEach(function (boton) {
+        boton.addEventListener("click", function () {
+            descripcion.value = boton.dataset.sugerencia + " ";
+            descripcion.focus();
+            descripcion.setSelectionRange(descripcion.value.length, descripcion.value.length);
+        });
+    });
+})();
+
 // Botones con data-confirmar="pregunta": piden confirmación antes de enviar.
 (function () {
     document.querySelectorAll("[data-confirmar]").forEach(function (boton) {

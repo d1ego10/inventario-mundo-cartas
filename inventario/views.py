@@ -98,7 +98,8 @@ def inicio(request):
     mas_vendidos = (
         DetalleVenta.objects.filter(
             venta__anulada=False,
-            venta__fecha__date__gte=inicio_mes
+            venta__fecha__date__gte=inicio_mes,
+            producto__isnull=False,
         )
         .values("producto__nombre")
         .annotate(unidades=Sum("cantidad"))

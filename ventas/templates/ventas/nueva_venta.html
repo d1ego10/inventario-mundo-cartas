@@ -5,7 +5,7 @@
 {% block title %}Nueva venta{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'ventas/css/nueva_venta.css' %}">
+<link rel="stylesheet" href="{% static 'ventas/css/nueva_venta.css' %}?v=2">
 {% endblock %}
 
 {% block content %}
@@ -217,7 +217,7 @@
                     {% endif %}
                 </h5>
 
-                {% if items %}
+                {% if hay_carrito %}
                 <form method="post" action="{% url 'ventas:vaciar' %}">
                     {% csrf_token %}
                     <input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -229,6 +229,69 @@
                 </form>
                 {% endif %}
             </div>
+
+            {# Venta rápida: algo que no está en el inventario #}
+            <details class="venta-rapida" {% if not items and not rapidos %}open{% endif %}>
+                <summary>
+                    <i class="bi bi-lightning-charge"></i>
+                    <span class="flex-grow-1">Venta rápida</span>
+                    <small class="text-muted">fuera del inventario</small>
+                </summary>
+
+                <form method="post" action="{% url 'ventas:agregar_rapido' %}" class="venta-rapida-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        {% for sugerencia in sugerencias_rapidas %}
+                        <button type="button"
+                                class="btn btn-outline-secondary btn-sm"
+                                data-sugerencia="{{ sugerencia }}">{{ sugerencia }}</button>
+                        {% endfor %}
+                    </div>
+
+                    <label class="form-label small text-muted mb-0" for="rapida-descripcion">Qué se vendió</label>
+                    <input type="text"
+                           name="descripcion"
+                           id="rapida-descripcion"
+                           class="form-control form-control-sm mb-2"
+                           maxlength="100"
+                           placeholder="Ej: Torneo One Piece, bebida 500 ml"
+                           autocomplete="off"
+                           required>
+
+                    <div class="row g-2 align-items-end">
+                        <div class="col-4">
+                            <label class="form-label small text-muted mb-0" for="rapida-cantidad">Cantidad</label>
+                            <input type="number"
+                                   name="cantidad"
+                                   id="rapida-cantidad"
+                                   class="form-control form-control-sm"
+                                   value="1"
+                                   min="1"
+                                   max="999"
+                                   required>
+                        </div>
+                        <div class="col-8">
+                            <label class="form-label small text-muted mb-0" for="rapida-precio">Precio c/u</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">$</span>
+                                <input type="number"
+                                       name="precio"
+                                       id="rapida-precio"
+                                       class="form-control"
+                                       min="1"
+                                       step="1"
+                                       inputmode="numeric"
+                                       required>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-plus-lg"></i> Agregar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </details>
 
             <div class="carrito-items">
                 {% for item in items %}
@@ -305,12 +368,48 @@
                     </div>
 
                 </div>
-                {% empty %}
-                <div class="text-center text-muted py-5 px-3">
-                    <p class="mb-1">El carrito está vacío.</p>
-                    <small>Escanea un producto o presiona "Agregar" en el catálogo.</small>
+                {% endfor %}
+
+                {% for item in rapidos %}
+                <div class="carrito-item">
+
+                    <div class="carrito-item-imagen carrito-item-rapido" title="Venta rápida">
+                        <i class="bi bi-lightning-charge"></i>
+                    </div>
+
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="d-flex justify-content-between gap-2">
+                            <span class="carrito-item-nombre">{{ item.descripcion }}</span>
+
+                            <form method="post" action="{% url 'ventas:quitar_rapido' item.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button type="submit"
+                                        class="btn-close carrito-quitar"
+                                        aria-label="Quitar {{ item.descripcion }}"
+                                        title="Quitar"></button>
+                            </form>
+                        </div>
+
+                        <small class="text-muted">
+                            <span class="badge text-bg-warning">Venta rápida</span>
+                            {{ item.cantidad }} × {{ item.precio|pesos }}
+                        </small>
+
+                        <div class="text-end mt-1">
+                            <strong>{{ item.subtotal|pesos }}</strong>
+                        </div>
+                    </div>
+
                 </div>
                 {% endfor %}
+
+                {% if not hay_carrito %}
+                <div class="text-center text-muted py-5 px-3">
+                    <p class="mb-1">El carrito está vacío.</p>
+                    <small>Escanea un producto, presiona "Agregar" en el catálogo o usa "Venta rápida".</small>
+                </div>
+                {% endif %}
             </div>
 
             <div class="card-footer bg-white carrito-resumen">
@@ -325,7 +424,7 @@
                       data-total="{{ total|stringformat:'d' }}">
                     {% csrf_token %}
 
-                    {% if items %}
+                    {% if hay_carrito %}
                     <div class="medios-pago mb-2" role="group" aria-label="Medio de pago">
                         {% for valor, nombre in medios_pago %}
                         <input type="radio"
@@ -360,7 +459,7 @@
                     </div>
                     {% endif %}
 
-                    <button class="btn btn-success btn-lg w-100" {% if not items %}disabled{% endif %}>
+                    <button class="btn btn-success btn-lg w-100" {% if not hay_carrito %}disabled{% endif %}>
                         Confirmar venta
                     </button>
                 </form>
@@ -374,5 +473,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'ventas/js/nueva_venta.js' %}"></script>
+<script src="{% static 'ventas/js/nueva_venta.js' %}?v=2"></script>
 {% endblock %}

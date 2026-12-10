@@ -90,6 +90,44 @@
     object-fit: contain;
 }
 
+.carrito-item-rapido {
+    background: #fff8e1;
+    color: #b8860b;
+    font-size: 1.4rem;
+}
+
+.venta-rapida {
+    border-bottom: 1px solid #eceef1;
+    background: #fffdf5;
+}
+
+.venta-rapida > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0.6rem 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+.venta-rapida > summary::-webkit-details-marker {
+    display: none;
+}
+
+.venta-rapida > summary .bi {
+    color: #b8860b;
+}
+
+.venta-rapida[open] > summary {
+    border-bottom: 1px dashed #eceef1;
+}
+
+.venta-rapida-form {
+    padding: 0.75rem 1rem;
+}
+
 .carrito-item-nombre {
     font-weight: 600;
     line-height: 1.2;

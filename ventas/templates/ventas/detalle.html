@@ -109,12 +109,17 @@
                     {% for detalle in detalles %}
                     <tr>
                         <td>
+                            {% if detalle.es_rapida %}
+                            <span class="fw-medium">{{ detalle.descripcion }}</span>
+                            <span class="badge text-bg-warning">Venta rápida</span>
+                            {% else %}
                             <a href="{% url 'inventario:producto_detalle' detalle.producto.id %}" class="text-body fw-medium">{{ detalle.producto.nombre }}</a>
+                            {% endif %}
                             {% if detalle.producto.variante %}<span class="text-muted">({{ detalle.producto.variante }})</span>{% endif %}
                             {% if detalle.producto.idioma %}<span class="etiqueta-idioma" title="Idioma"><i class="bi bi-translate"></i> {{ detalle.producto.get_idioma_display }}</span>{% endif %}
                             {% if detalle.producto.edicion %}<div class="small text-muted">{{ detalle.producto.edicion }}</div>{% endif %}
                         </td>
-                        <td class="text-muted">{{ detalle.producto.sku }}</td>
+                        <td class="text-muted">{{ detalle.producto.sku|default:"—" }}</td>
                         <td class="text-end">{{ detalle.cantidad }}</td>
 
                         <td class="text-end">
@@ -212,7 +217,7 @@
                 <li>
                     <a href="{% url 'ventas:detalle' siguiente.id %}">Venta #{{ siguiente.id }}</a>
                     · {{ siguiente.fecha|date:"H:i:s" }}
-                    · {% for detalle in siguiente.detalles.all %}{{ detalle.cantidad }} × {{ detalle.producto.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                    · {% for detalle in siguiente.detalles.all %}{{ detalle.cantidad }} × {{ detalle.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}
                     · {{ siguiente.total|pesos }}
                 </li>
                 {% endfor %}

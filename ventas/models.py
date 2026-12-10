@@ -10,6 +10,8 @@ class Venta(models.Model):
         ("DEBITO", "Débito"),
         ("CREDITO", "Crédito"),
         ("TRANSFERENCIA", "Transferencia"),
+        ("CAJA_VECINA", "Caja Vecina"),
+        ("CHEQUE", "Cheque"),
     ]
 
     vendedor = models.ForeignKey(
@@ -63,7 +65,14 @@ class DetalleVenta(models.Model):
     )
     producto = models.ForeignKey(
         Producto,
-        on_delete=models.PROTECT
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True
+    )
+    descripcion = models.CharField(
+        max_length=100,
+        blank=True,
+        help_text="Qué se vendió, solo en ventas rápidas.",
     )
     cantidad = models.PositiveIntegerField()
     precio_unitario = models.DecimalField(
@@ -86,8 +95,16 @@ class DetalleVenta(models.Model):
         blank=True
     )
 
+    @property
+    def es_rapida(self):
+        return self.producto_id is None
+
+    @property
+    def nombre(self):
+        return self.producto.nombre if self.producto_id else self.descripcion
+
     def __str__(self):
-        return f"{self.producto.nombre} - {self.cantidad}"
+        return f"{self.nombre} - {self.cantidad}"
 
 
 class SolicitudAnulacion(models.Model):
