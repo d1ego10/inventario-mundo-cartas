@@ -46,6 +46,14 @@ class Venta(models.Model):
         blank=True,
         help_text="Solo para pagos en efectivo.",
     )
+    # Caja abierta cuando se hizo la venta (vacío en ventas anteriores a la caja)
+    caja = models.ForeignKey(
+        "Caja",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="ventas",
+    )
 
     @property
     def vuelto(self):
@@ -175,3 +183,97 @@ class IntentoAprobacionFallido(models.Model):
 
     def __str__(self):
         return f"Intento fallido de {self.vendedor} en venta #{self.venta_id}"
+
+
+class Caja(models.Model):
+    """
+    Turno de caja: se abre con el efectivo inicial (sencillo), registra las
+    ventas y movimientos de efectivo, y se cierra contando billetes y monedas.
+    Solo puede haber una caja abierta a la vez.
+    """
+    ESTADOS = [
+        ("ABIERTA", "Abierta"),
+        ("CERRADA", "Cerrada"),
+    ]
+
+    estado = models.CharField(max_length=10, choices=ESTADOS, default="ABIERTA")
+
+    abierta_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="cajas_abiertas",
+    )
+    fecha_apertura = models.DateTimeField(auto_now_add=True)
+    monto_inicial = models.DecimalField(max_digits=12, decimal_places=0)
+    observacion_apertura = models.TextField(blank=True)
+
+    cerrada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="cajas_cerradas",
+    )
+    fecha_cierre = models.DateTimeField(null=True, blank=True)
+    observacion_cierre = models.TextField(blank=True)
+
+    # Conteo al cerrar: {"20000": 3, "500": 12, ...} (denominación: cantidad)
+    conteo = models.JSONField(default=dict, blank=True)
+    efectivo_contado = models.DecimalField(max_digits=12, decimal_places=0, null=True, blank=True)
+    efectivo_esperado = models.DecimalField(max_digits=12, decimal_places=0, null=True, blank=True)
+    efectivo_guardado = models.DecimalField(
+        max_digits=12,
+        decimal_places=0,
+        null=True,
+        blank=True,
+        help_text="Efectivo que se saca de la caja al cerrar.",
+    )
+    queda_en_caja = models.DecimalField(
+        max_digits=12,
+        decimal_places=0,
+        null=True,
+        blank=True,
+        help_text="Efectivo que queda para el siguiente turno.",
+    )
+
+    # Fotografía de las ventas al cerrar: {"EFECTIVO": {"total": 135500, "cantidad": 12}, ...}
+    totales_medios = models.JSONField(default=dict, blank=True)
+    total_ventas = models.DecimalField(max_digits=12, decimal_places=0, null=True, blank=True)
+    cantidad_ventas = models.PositiveIntegerField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["estado"],
+                condition=models.Q(estado="ABIERTA"),
+                name="una_caja_abierta",
+            ),
+        ]
+
+    @property
+    def diferencia(self):
+        """Positivo: sobra plata. Negativo: falta."""
+        if self.efectivo_contado is None or self.efectivo_esperado is None:
+            return None
+        return self.efectivo_contado - self.efectivo_esperado
+
+    def __str__(self):
+        return f"Caja #{self.id} ({self.get_estado_display()})"
+
+
+class MovimientoCaja(models.Model):
+    """Efectivo que entra o sale de la caja sin ser una venta."""
+    TIPOS = [
+        ("INGRESO", "Ingreso"),
+        ("RETIRO", "Retiro"),
+    ]
+
+    caja = models.ForeignKey(Caja, on_delete=models.PROTECT, related_name="movimientos")
+    tipo = models.CharField(max_length=10, choices=TIPOS)
+    monto = models.DecimalField(max_digits=12, decimal_places=0)
+    motivo = models.CharField(max_length=150)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    fecha = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} {self.monto} ({self.motivo})"
