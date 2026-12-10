@@ -1,5 +1,10 @@
 {% extends "inventario/base.html" %}
 {% load formato %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'ventas/css/caja.css' %}">
+{% endblock %}
 
 {% block title %}Historial de ventas{% endblock %}
 
@@ -15,7 +20,42 @@
     {% endif %}
 </div>
 
+{# Resumen del día: se reinicia cada día, como la máquina de Transbank #}
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2 mb-3">
+            <h5 class="mb-0">
+                <i class="bi bi-calendar-day text-primary"></i>
+                {% if es_admin %}Ventas de hoy{% else %}Mis ventas de hoy{% endif %}
+                <small class="text-muted fw-normal">· {% now "l d \d\e F" %}</small>
+            </h5>
+            <div>
+                <span class="text-muted">Total</span>
+                <span class="fs-4 fw-bold ms-1">{{ resumen_hoy.total|pesos }}</span>
+                <span class="text-muted small ms-1">
+                    {{ resumen_hoy.cantidad }} venta{{ resumen_hoy.cantidad|pluralize }}
+                    {% if resumen_hoy.anuladas %}· {{ resumen_hoy.anuladas }} anulada{{ resumen_hoy.anuladas|pluralize }}{% endif %}
+                </span>
+            </div>
+        </div>
+
+        {% if resumen_hoy.medios %}
+            {% include "ventas/_medios_pago.html" with medios=resumen_hoy.medios %}
+        {% else %}
+            <p class="text-muted small mb-0">Todavía no hay ventas hoy.</p>
+        {% endif %}
+    </div>
+</div>
+
+{% if caja_filtrada %}
+<div class="alert alert-info d-flex justify-content-between align-items-center py-2">
+    <span><i class="bi bi-cash-coin"></i> Mostrando solo las ventas de la caja #{{ caja_filtrada }}.</span>
+    <a href="{% url 'ventas:historial' %}" class="btn btn-sm btn-outline-secondary">Ver todas</a>
+</div>
+{% endif %}
+
 <form method="get" class="card card-body py-3 mb-3">
+    {% if caja_filtrada %}<input type="hidden" name="caja" value="{{ caja_filtrada }}">{% endif %}
     <div class="row g-2 align-items-end">
     <div class="col-6 col-md">
         <label class="form-label small text-muted mb-0" for="desde">Desde</label>

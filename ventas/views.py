@@ -574,6 +574,28 @@ def historial_ventas(request):
     if not es_admin:
         ventas = ventas.filter(vendedor=request.user)
 
+    # Resumen del día (como el de Transbank: se reinicia cada día).
+    # El vendedor ve lo suyo; el administrador ve todo o el vendedor elegido.
+    vendedor_resumen = request.GET.get("vendedor", "")
+    ventas_hoy = ventas.filter(fecha__date=timezone.localdate())
+
+    if es_admin and vendedor_resumen.isdigit():
+        ventas_hoy = ventas_hoy.filter(vendedor_id=int(vendedor_resumen))
+
+    medios_hoy = totales_por_medio(ventas_hoy)
+    resumen_hoy = {
+        "total": sum(m["total"] for m in medios_hoy),
+        "cantidad": sum(m["cantidad"] for m in medios_hoy),
+        "anuladas": ventas_hoy.filter(anulada=True).count(),
+        "medios": [m for m in medios_hoy if m["cantidad"]],
+    }
+
+    caja = request.GET.get("caja", "")
+    caja_id = int(caja) if caja.isdigit() else None
+
+    if caja_id:
+        ventas = ventas.filter(caja_id=caja_id)
+
     estado = request.GET.get("estado", "")
     vendedor = request.GET.get("vendedor", "")
     medio_pago = request.GET.get("medio_pago", "")
@@ -618,6 +640,8 @@ def historial_ventas(request):
         "medio_pago_seleccionado": medio_pago,
         "desde": desde,
         "hasta": hasta,
+        "resumen_hoy": resumen_hoy,
+        "caja_filtrada": caja_id,
     })
 
 
