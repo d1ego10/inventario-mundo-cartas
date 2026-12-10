@@ -12,6 +12,38 @@
 
 <h2 class="mb-3">Nueva venta</h2>
 
+{% if not caja %}
+{# Sin caja abierta no se puede confirmar: se abre aquí mismo #}
+<div class="card border-warning mb-3">
+    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        <div class="flex-grow-1">
+            <div class="fw-semibold"><i class="bi bi-exclamation-triangle text-warning"></i> La caja está cerrada</div>
+            <div class="small text-muted">Para vender, primero abre la caja con el efectivo inicial.</div>
+        </div>
+        <form method="post" action="{% url 'ventas:caja_abrir' %}" class="d-flex gap-2">
+            {% csrf_token %}
+            <input type="hidden" name="volver" value="venta">
+            <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number"
+                       name="monto_inicial"
+                       class="form-control"
+                       min="0"
+                       step="1"
+                       inputmode="numeric"
+                       placeholder="Efectivo inicial"
+                       value="{% if monto_sugerido != None %}{{ monto_sugerido|stringformat:'d' }}{% endif %}"
+                       aria-label="Efectivo inicial"
+                       required>
+            </div>
+            <button type="submit" class="btn btn-warning text-nowrap">
+                <i class="bi bi-unlock"></i> Abrir caja
+            </button>
+        </form>
+    </div>
+</div>
+{% endif %}
+
 <form method="post"
       action="{% url 'ventas:escanear' %}"
       class="mb-3">
@@ -459,7 +491,7 @@
                     </div>
                     {% endif %}
 
-                    <button class="btn btn-success btn-lg w-100" {% if not hay_carrito %}disabled{% endif %}>
+                    <button class="btn btn-success btn-lg w-100" {% if not hay_carrito or not caja %}disabled{% endif %}>
                         Confirmar venta
                     </button>
                 </form>

@@ -21,7 +21,9 @@ from inventario.listados import (
     filtrar_por_categoria,
 )
 from inventario.templatetags.formato import pesos
+from .caja import monto_sugerido, totales_por_medio
 from .models import (
+    Caja,
     Venta,
     DetalleVenta,
     SolicitudAnulacion,
@@ -203,6 +205,8 @@ def nueva_venta(request):
         "incluir_agotados": incluir_agotados,
         "idiomas": Producto.IDIOMAS,
         "idioma_seleccionado": idioma,
+        "caja": Caja.objects.filter(estado="ABIERTA").first(),
+        "monto_sugerido": monto_sugerido(),
         "items": items,
         "rapidos": rapidos,
         "hay_carrito": bool(items or rapidos),
@@ -438,10 +442,17 @@ def confirmar_venta(request):
 
     try:
         with transaction.atomic():
+            # Toda venta queda en la caja abierta; sin caja no se vende
+            caja = Caja.objects.select_for_update().filter(estado="ABIERTA").first()
+
+            if caja is None:
+                raise ValueError("No hay una caja abierta. Abre la caja antes de vender.")
+
             venta = Venta.objects.create(
                 vendedor=request.user,
                 medio_pago=medio_pago,
                 monto_recibido=monto_recibido,
+                caja=caja,
             )
             total = Decimal("0")
 
