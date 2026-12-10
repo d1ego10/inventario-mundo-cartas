@@ -1,0 +1,233 @@
+{% extends "inventario/base.html" %}
+{% load formato %}
+{% load static %}
+
+{% block title %}Caja{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'ventas/css/caja.css' %}">
+{% endblock %}
+
+{% block content %}
+{% include "inventario/_mensajes.html" %}
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+    <div>
+        <h2 class="mb-1">Caja</h2>
+        {% if caja %}
+        <div class="d-flex align-items-center flex-wrap gap-2 text-muted">
+            <span class="badge bg-success">Abierta</span>
+            <span><i class="bi bi-clock"></i> Desde {{ caja.fecha_apertura|date:"d/m/Y H:i" }}</span>
+            <span><i class="bi bi-person"></i> {{ caja.abierta_por.username }}</span>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">No hay una caja abierta.</p>
+        {% endif %}
+    </div>
+
+    <div class="d-flex gap-2">
+        {% if es_admin %}
+        <a href="{% url 'ventas:caja_historial' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-clock-history"></i> Historial de cajas
+        </a>
+        {% endif %}
+        {% if caja %}
+        <a href="{% url 'ventas:caja_cerrar' %}" class="btn btn-danger">
+            <i class="bi bi-lock"></i> Cerrar caja
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+{% if not caja %}
+
+{# ---------- Abrir caja ---------- #}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card">
+            <div class="card-body p-4">
+                <h5 class="mb-1"><i class="bi bi-unlock text-primary"></i> Abrir caja</h5>
+                <p class="text-muted small">
+                    Cuenta el efectivo con el que empiezas (el sencillo para dar vuelto).
+                    Mientras la caja esté abierta se puede vender.
+                </p>
+
+                <form method="post" action="{% url 'ventas:caja_abrir' %}">
+                    {% csrf_token %}
+
+                    <label class="form-label" for="monto-inicial">Efectivo inicial</label>
+                    <div class="input-group input-group-lg mb-1">
+                        <span class="input-group-text">$</span>
+                        <input type="number"
+                               name="monto_inicial"
+                               id="monto-inicial"
+                               class="form-control"
+                               min="0"
+                               step="1"
+                               inputmode="numeric"
+                               value="{% if monto_sugerido != None %}{{ monto_sugerido|stringformat:'d' }}{% endif %}"
+                               required
+                               autofocus>
+                    </div>
+                    {% if monto_sugerido != None %}
+                    <div class="form-text mb-3">
+                        Al cerrar la última caja quedaron {{ monto_sugerido|pesos }}. Cámbialo si no coincide.
+                    </div>
+                    {% else %}
+                    <div class="mb-3"></div>
+                    {% endif %}
+
+                    <label class="form-label" for="observacion-apertura">Observación (opcional)</label>
+                    <input type="text"
+                           name="observacion"
+                           id="observacion-apertura"
+                           class="form-control mb-4"
+                           maxlength="200"
+                           placeholder="Ej: faltaban monedas de $100">
+
+                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                        <i class="bi bi-unlock"></i> Abrir caja
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+
+{# ---------- Caja abierta: resumen en vivo ---------- #}
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="dato-titulo"><i class="bi bi-wallet2"></i> Caja inicial</div>
+                <div class="dato-cifra">{{ caja.monto_inicial|pesos }}</div>
+                <div class="small text-muted">Efectivo al abrir</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="dato-titulo"><i class="bi bi-graph-up"></i> Total vendido</div>
+                <div class="dato-cifra">{{ resumen.total_ventas|pesos }}</div>
+                <div class="small text-muted">
+                    {{ resumen.cantidad_ventas }} venta{{ resumen.cantidad_ventas|pluralize }}
+                    {% if resumen.anuladas %}· {{ resumen.anuladas }} anulada{{ resumen.anuladas|pluralize }}{% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="dato-titulo"><i class="bi bi-arrow-left-right"></i> Ingresos / retiros</div>
+                <div class="dato-cifra fs-4">
+                    <span class="text-success">+{{ resumen.ingresos|pesos }}</span>
+                    <span class="text-danger">−{{ resumen.retiros|pesos }}</span>
+                </div>
+                <div class="small text-muted">Efectivo que no es venta</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100 border-primary">
+            <div class="card-body">
+                <div class="dato-titulo text-primary"><i class="bi bi-cash-stack"></i> Efectivo en caja</div>
+                <div class="dato-cifra text-primary">{{ resumen.efectivo_esperado|pesos }}</div>
+                <div class="small text-muted">Lo que debería haber ahora</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body p-4">
+        <h5 class="mb-3"><i class="bi bi-credit-card text-primary"></i> Ventas por medio de pago</h5>
+        {% include "ventas/_medios_pago.html" with medios=resumen.medios %}
+        <a href="{% url 'ventas:historial' %}?caja={{ caja.id }}" class="small">
+            Ver las ventas de esta caja
+        </a>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body p-4">
+        <h5 class="mb-1"><i class="bi bi-arrow-left-right text-primary"></i> Ingresos y retiros de efectivo</h5>
+        <p class="text-muted small">
+            Todo el efectivo que entra o sale sin ser una venta: comprar algo para el local,
+            pagar a un proveedor, agregar sencillo...
+        </p>
+
+        <form method="post" action="{% url 'ventas:caja_movimiento' %}" class="row g-2 align-items-end mb-3">
+            {% csrf_token %}
+
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-0" for="mov-tipo">Tipo</label>
+                <select name="tipo" id="mov-tipo" class="form-select" required>
+                    <option value="RETIRO">Retiro (sale efectivo)</option>
+                    <option value="INGRESO">Ingreso (entra efectivo)</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-0" for="mov-monto">Monto</label>
+                <div class="input-group">
+                    <span class="input-group-text">$</span>
+                    <input type="number" name="monto" id="mov-monto" class="form-control"
+                           min="1" step="1" inputmode="numeric" required>
+                </div>
+            </div>
+            <div class="col-md">
+                <label class="form-label small text-muted mb-0" for="mov-motivo">Motivo</label>
+                <input type="text" name="motivo" id="mov-motivo" class="form-control"
+                       maxlength="150" placeholder="Ej: compra de bolsas" required>
+            </div>
+            <div class="col-md-auto">
+                <button type="submit" class="btn btn-primary boton-filtro">
+                    <i class="bi bi-plus-lg"></i> Registrar
+                </button>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Hora</th>
+                        <th>Tipo</th>
+                        <th>Motivo</th>
+                        <th>Usuario</th>
+                        <th class="text-end">Monto</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movimiento in movimientos %}
+                    <tr>
+                        <td>{{ movimiento.fecha|date:"H:i" }}</td>
+                        <td>
+                            {% if movimiento.tipo == "INGRESO" %}
+                                <span class="badge bg-success">Ingreso</span>
+                            {% else %}
+                                <span class="badge bg-danger">Retiro</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ movimiento.motivo }}</td>
+                        <td>{{ movimiento.usuario.username }}</td>
+                        <td class="text-end fw-semibold">
+                            {% if movimiento.tipo == "INGRESO" %}+{% else %}−{% endif %}{{ movimiento.monto|pesos }}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-muted">Sin movimientos de efectivo en esta caja.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endif %}
+{% endblock %}

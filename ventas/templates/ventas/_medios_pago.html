@@ -1,0 +1,11 @@
+{% load formato %}
+{# Recuadros con el total por medio de pago. Uso: {% include "ventas/_medios_pago.html" with medios=... %} #}
+<div class="medios-resumen mb-3">
+    {% for medio in medios %}
+    <div class="medio-resumen {% if not medio.cantidad %}medio-vacio{% endif %}">
+        <div class="medio-nombre">{{ medio.nombre }}</div>
+        <div class="medio-total">{{ medio.total|pesos }}</div>
+        <div class="medio-cantidad">{{ medio.cantidad }} venta{{ medio.cantidad|pluralize }}</div>
+    </div>
+    {% endfor %}
+</div>

@@ -1,5 +1,6 @@
 from django.urls import path
 from . import views
+from . import views_caja
 
 app_name = "ventas"
 
@@ -32,4 +33,10 @@ urlpatterns = [
         views.rechazar_solicitud,
         name="rechazar_solicitud",
     ),
+    path("caja/", views_caja.caja_actual, name="caja"),
+    path("caja/abrir/", views_caja.abrir_caja, name="caja_abrir"),
+    path("caja/movimiento/", views_caja.movimiento_caja, name="caja_movimiento"),
+    path("caja/cerrar/", views_caja.cerrar_caja, name="caja_cerrar"),
+    path("caja/historial/", views_caja.historial_cajas, name="caja_historial"),
+    path("caja/<int:pk>/", views_caja.detalle_caja, name="caja_detalle"),
 ]

@@ -1,0 +1,67 @@
+/* Recuadros con el total de cada medio de pago */
+.medios-resumen {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+}
+
+.medio-resumen {
+    padding: 12px 14px;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    background-color: #ffffff;
+}
+
+.medio-nombre {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #6c757d;
+}
+
+.medio-total {
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.medio-cantidad {
+    font-size: 0.8rem;
+    color: #6c757d;
+}
+
+/* Medios sin ventas: más apagados para que destaquen los que sí tienen */
+.medio-vacio {
+    background-color: #f8f9fa;
+}
+
+.medio-vacio .medio-total {
+    color: #adb5bd;
+}
+
+/* Cierre: tabla de conteo de billetes y monedas */
+.conteo-tabla input {
+    max-width: 7rem;
+    text-align: center;
+}
+
+.conteo-total {
+    font-size: 1.6rem;
+    font-weight: 700;
+}
+
+.cierre-fila {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 8px 0;
+    border-bottom: 1px solid #eef0f2;
+}
+
+.cierre-fila:last-child {
+    border-bottom: 0;
+}
+
+.cierre-fila strong {
+    font-size: 1.1rem;
+}

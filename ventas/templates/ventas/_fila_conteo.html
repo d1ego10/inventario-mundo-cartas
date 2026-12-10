@@ -1,0 +1,18 @@
+{% load formato %}
+{# Una fila del conteo: denominación × cantidad = subtotal. Necesita "fila" con valor y cantidad. #}
+<tr>
+    <td class="fw-semibold">{{ fila.valor|pesos }}</td>
+    <td>
+        <input type="number"
+               name="d{{ fila.valor }}"
+               class="form-control form-control-sm"
+               min="0"
+               step="1"
+               inputmode="numeric"
+               placeholder="0"
+               aria-label="Cantidad de {{ fila.valor|pesos }}"
+               data-denominacion="{{ fila.valor }}"
+               value="{{ fila.cantidad }}">
+    </td>
+    <td class="text-end text-muted" data-subtotal="{{ fila.valor }}">$0</td>
+</tr>

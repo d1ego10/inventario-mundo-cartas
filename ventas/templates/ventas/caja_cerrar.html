@@ -1,0 +1,159 @@
+{% extends "inventario/base.html" %}
+{% load formato %}
+{% load static %}
+
+{% block title %}Cerrar caja{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'ventas/css/caja.css' %}">
+{% endblock %}
+
+{% block content %}
+{% include "inventario/_mensajes.html" %}
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+    <div>
+        <h2 class="mb-1">Cerrar caja</h2>
+        <p class="text-muted mb-0">
+            Abierta el {{ caja.fecha_apertura|date:"d/m/Y H:i" }} por {{ caja.abierta_por.username }}.
+            Cuenta el efectivo que hay en la caja.
+        </p>
+    </div>
+    <a href="{% url 'ventas:caja' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Volver a la caja
+    </a>
+</div>
+
+<form method="post" id="form-cierre"
+      data-esperado="{{ resumen.efectivo_esperado|stringformat:'d' }}"
+      data-inicial="{{ caja.monto_inicial|stringformat:'d' }}">
+    {% csrf_token %}
+
+    <div class="row g-4">
+
+        {# Conteo de billetes y monedas #}
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-body p-4">
+                    <h5 class="mb-3"><i class="bi bi-calculator text-primary"></i> Conteo de efectivo</h5>
+
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="dato-titulo mb-2"><i class="bi bi-cash"></i> Billetes</div>
+                            <table class="table table-sm align-middle conteo-tabla mb-0">
+                                <tbody>
+                                    {% for fila in billetes %}
+                                    {% include "ventas/_fila_conteo.html" %}
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="dato-titulo mb-2"><i class="bi bi-coin"></i> Monedas</div>
+                            <table class="table table-sm align-middle conteo-tabla mb-0">
+                                <tbody>
+                                    {% for fila in monedas %}
+                                    {% include "ventas/_fila_conteo.html" %}
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-baseline border-top pt-3 mt-3">
+                        <span class="text-muted">Total contado</span>
+                        <span class="conteo-total" id="total-contado">$0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# Resumen y lo que se guarda #}
+        <div class="col-lg-5">
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <h5 class="mb-3"><i class="bi bi-clipboard-check text-primary"></i> Resumen</h5>
+
+                    <div class="cierre-fila">
+                        <span>Caja inicial</span>
+                        <span>{{ caja.monto_inicial|pesos }}</span>
+                    </div>
+                    <div class="cierre-fila">
+                        <span>Ventas en efectivo</span>
+                        <span>+{{ resumen.ventas_efectivo|pesos }}</span>
+                    </div>
+                    {% if resumen.ingresos %}
+                    <div class="cierre-fila">
+                        <span>Ingresos</span>
+                        <span>+{{ resumen.ingresos|pesos }}</span>
+                    </div>
+                    {% endif %}
+                    {% if resumen.retiros %}
+                    <div class="cierre-fila">
+                        <span>Retiros</span>
+                        <span>−{{ resumen.retiros|pesos }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="cierre-fila">
+                        <span class="fw-semibold">Efectivo esperado</span>
+                        <strong>{{ resumen.efectivo_esperado|pesos }}</strong>
+                    </div>
+                    <div class="cierre-fila">
+                        <span class="fw-semibold">Efectivo contado</span>
+                        <strong id="resumen-contado">$0</strong>
+                    </div>
+                    <div class="cierre-fila">
+                        <span class="fw-semibold">Diferencia</span>
+                        <strong id="diferencia">—</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <h5 class="mb-3"><i class="bi bi-safe text-primary"></i> ¿Cuánto se guarda?</h5>
+
+                    <label class="form-label" for="efectivo-guardado">Efectivo que se saca de la caja</label>
+                    <div class="input-group mb-1">
+                        <span class="input-group-text">$</span>
+                        <input type="number"
+                               name="efectivo_guardado"
+                               id="efectivo-guardado"
+                               class="form-control"
+                               min="0"
+                               step="1"
+                               inputmode="numeric"
+                               value="{{ datos.efectivo_guardado }}"
+                               required>
+                    </div>
+                    <div class="form-text mb-3">
+                        Se sugiere guardar todo menos la caja inicial, para dejar el mismo sencillo.
+                    </div>
+
+                    <div class="cierre-fila">
+                        <span class="fw-semibold">Queda en caja para el siguiente turno</span>
+                        <strong id="queda-en-caja">$0</strong>
+                    </div>
+
+                    <label class="form-label mt-3" for="observacion-cierre">Observación (opcional)</label>
+                    <textarea name="observacion"
+                              id="observacion-cierre"
+                              class="form-control"
+                              rows="2"
+                              placeholder="Ej: faltan $500, se dio mal un vuelto">{{ datos.observacion }}</textarea>
+                </div>
+            </div>
+
+            <button type="submit"
+                    class="btn btn-danger btn-lg w-100"
+                    data-confirmar="¿Cerrar la caja? Después no se podrá vender hasta abrir otra.">
+                <i class="bi bi-lock"></i> Cerrar caja
+            </button>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'ventas/js/caja.js' %}"></script>
+{% endblock %}

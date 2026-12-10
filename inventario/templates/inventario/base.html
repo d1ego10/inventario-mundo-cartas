@@ -38,6 +38,9 @@
                     <a href="{% url 'ventas:historial' %}" class="{% activo 'ventas:historial' 'ventas:detalle' %}">
                         <i class="bi bi-receipt"></i> Historial de ventas
                     </a>
+                    <a href="{% url 'ventas:caja' %}" class="{% activo 'ventas:caja' %}">
+                        <i class="bi bi-cash-coin"></i> Caja
+                    </a>
                     {% if puede.admin %}
                     {% anulaciones_pendientes as pendientes %}
                     <a href="{% url 'ventas:solicitudes' %}" class="{% activo 'ventas:solicitudes' %}">

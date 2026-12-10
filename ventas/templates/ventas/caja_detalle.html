@@ -1,0 +1,195 @@
+{% extends "inventario/base.html" %}
+{% load formato %}
+{% load static %}
+
+{% block title %}Caja #{{ caja.id }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'ventas/css/caja.css' %}">
+{% endblock %}
+
+{% block content %}
+{% include "inventario/_mensajes.html" %}
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+    <div>
+        <h2 class="mb-1">Caja #{{ caja.id }}</h2>
+        <div class="d-flex align-items-center flex-wrap gap-3 text-muted small">
+            <span class="badge bg-secondary">Cerrada</span>
+            <span><i class="bi bi-unlock"></i> {{ caja.fecha_apertura|date:"d/m/Y H:i" }} · {{ caja.abierta_por.username }}</span>
+            <span><i class="bi bi-lock"></i> {{ caja.fecha_cierre|date:"d/m/Y H:i" }} · {{ caja.cerrada_por.username }}</span>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        {% if es_admin %}
+        <a href="{% url 'ventas:caja_historial' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-clock-history"></i> Historial de cajas
+        </a>
+        {% endif %}
+        <a href="{% url 'ventas:caja' %}" class="btn btn-primary">
+            <i class="bi bi-cash-coin"></i> Ir a la caja
+        </a>
+    </div>
+</div>
+
+{# Cifras principales, como en la planilla #}
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="dato-titulo"><i class="bi bi-wallet2"></i> Caja inicial</div>
+                <div class="dato-cifra">{{ caja.monto_inicial|pesos }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="dato-titulo"><i class="bi bi-graph-up"></i> Total vendido</div>
+                <div class="dato-cifra">{{ caja.total_ventas|pesos }}</div>
+                <div class="small text-muted">{{ caja.cantidad_ventas }} venta{{ caja.cantidad_ventas|pluralize }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="dato-titulo"><i class="bi bi-cash-stack"></i> Caja final (contado)</div>
+                <div class="dato-cifra">{{ caja.efectivo_contado|pesos }}</div>
+                <div class="small">
+                    {% with diferencia=caja.diferencia %}
+                    {% if diferencia == 0 %}
+                        <span class="text-success"><i class="bi bi-check-circle"></i> Cuadra con lo esperado</span>
+                    {% elif diferencia > 0 %}
+                        <span class="text-warning-emphasis"><i class="bi bi-exclamation-triangle"></i> Sobran {{ diferencia|pesos }}</span>
+                    {% else %}
+                        <span class="text-danger"><i class="bi bi-exclamation-triangle"></i> Faltan {{ diferencia|pesos|cut:"-" }}</span>
+                    {% endif %}
+                    <span class="text-muted">(esperado {{ caja.efectivo_esperado|pesos }})</span>
+                    {% endwith %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="dato-titulo"><i class="bi bi-safe"></i> Efectivo guardado</div>
+                <div class="dato-cifra">{{ caja.efectivo_guardado|pesos }}</div>
+                <div class="small text-muted">Quedó en caja: {{ caja.queda_en_caja|pesos }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body p-4">
+        <h5 class="mb-3"><i class="bi bi-credit-card text-primary"></i> Ventas por medio de pago</h5>
+        {% include "ventas/_medios_pago.html" with medios=medios %}
+        <a href="{% url 'ventas:historial' %}?caja={{ caja.id }}" class="small">Ver las ventas de esta caja</a>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <h5 class="mb-3"><i class="bi bi-calculator text-primary"></i> Conteo de efectivo</h5>
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Denominación</th>
+                            <th class="text-end">Cantidad</th>
+                            <th class="text-end">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for fila in conteo %}
+                        <tr class="{% if not fila.cantidad %}text-muted{% endif %}">
+                            <td>{{ fila.tipo }} de {{ fila.valor|pesos }}</td>
+                            <td class="text-end">{{ fila.cantidad }}</td>
+                            <td class="text-end">{{ fila.subtotal|pesos }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th colspan="2" class="text-end">Total contado</th>
+                            <th class="text-end">{{ caja.efectivo_contado|pesos }}</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <h5 class="mb-3"><i class="bi bi-arrow-left-right text-primary"></i> Ingresos y retiros</h5>
+                <ul class="list-unstyled small mb-0">
+                    {% for movimiento in movimientos %}
+                    <li class="d-flex justify-content-between gap-2 py-2 border-bottom">
+                        <span>
+                            {% if movimiento.tipo == "INGRESO" %}
+                                <span class="badge bg-success">Ingreso</span>
+                            {% else %}
+                                <span class="badge bg-danger">Retiro</span>
+                            {% endif %}
+                            {{ movimiento.motivo }}
+                            <span class="text-muted">· {{ movimiento.fecha|date:"H:i" }} · {{ movimiento.usuario.username }}</span>
+                        </span>
+                        <strong class="text-nowrap">
+                            {% if movimiento.tipo == "INGRESO" %}+{% else %}−{% endif %}{{ movimiento.monto|pesos }}
+                        </strong>
+                    </li>
+                    {% empty %}
+                    <li class="text-muted">Sin movimientos de efectivo.</li>
+                    {% endfor %}
+                </ul>
+
+                {% if caja.observacion_apertura or caja.observacion_cierre %}
+                <h6 class="mt-4">Observaciones</h6>
+                {% if caja.observacion_apertura %}<p class="small mb-1"><strong>Al abrir:</strong> {{ caja.observacion_apertura }}</p>{% endif %}
+                {% if caja.observacion_cierre %}<p class="small mb-0"><strong>Al cerrar:</strong> {{ caja.observacion_cierre }}</p>{% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body p-4">
+        <h5 class="mb-3"><i class="bi bi-receipt text-primary"></i> Ventas de esta caja</h5>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Venta</th>
+                        <th>Hora</th>
+                        <th>Vendedor</th>
+                        <th>Medio de pago</th>
+                        <th class="text-end">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for venta in ventas %}
+                    <tr class="{% if venta.anulada %}text-muted{% endif %}">
+                        <td>
+                            <a href="{% url 'ventas:detalle' venta.id %}">#{{ venta.id }}</a>
+                            {% if venta.anulada %}<span class="badge bg-danger">Anulada</span>{% endif %}
+                        </td>
+                        <td>{{ venta.fecha|date:"H:i" }}</td>
+                        <td>{{ venta.vendedor.username }}</td>
+                        <td>{{ venta.get_medio_pago_display|default:"Sin registrar" }}</td>
+                        <td class="text-end {% if venta.anulada %}text-decoration-line-through{% endif %}">{{ venta.total|pesos }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-muted">No hubo ventas en esta caja.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

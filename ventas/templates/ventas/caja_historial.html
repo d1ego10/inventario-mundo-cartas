@@ -1,0 +1,115 @@
+{% extends "inventario/base.html" %}
+{% load formato %}
+
+{% block title %}Historial de cajas{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+        <h2 class="mb-0">Historial de cajas</h2>
+        <p class="text-muted mb-0">Cada apertura y cierre, con lo vendido y el efectivo contado.</p>
+    </div>
+    <a href="{% url 'ventas:caja' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Volver a la caja
+    </a>
+</div>
+
+<form method="get" class="card card-body py-3 mb-3">
+    <div class="row g-2 align-items-end">
+    <div class="col-6 col-md-3">
+        <label class="form-label small text-muted mb-0" for="desde">Desde</label>
+        <input type="date" id="desde" name="desde" class="form-control" value="{{ desde|date:'Y-m-d' }}">
+    </div>
+    <div class="col-6 col-md-3">
+        <label class="form-label small text-muted mb-0" for="hasta">Hasta</label>
+        <input type="date" id="hasta" name="hasta" class="form-control" value="{{ hasta|date:'Y-m-d' }}">
+    </div>
+    <div class="col-12 col-md-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary boton-filtro">
+            <i class="bi bi-funnel"></i> Filtrar
+        </button>
+        <a href="{% url 'ventas:caja_historial' %}" class="btn btn-outline-secondary boton-filtro">
+            <i class="bi bi-x-lg"></i> Limpiar
+        </a>
+    </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Caja</th>
+                    <th>Apertura</th>
+                    <th>Cierre</th>
+                    <th class="text-end">Inicial</th>
+                    <th class="text-end">Total vendido</th>
+                    <th class="text-end">Efectivo contado</th>
+                    <th class="text-end">Diferencia</th>
+                    <th class="text-end">Guardado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for caja in cajas %}
+                <tr>
+                    <td>
+                        {% if caja.estado == "ABIERTA" %}
+                            <a href="{% url 'ventas:caja' %}">#{{ caja.id }}</a>
+                            <span class="badge bg-success">Abierta</span>
+                        {% else %}
+                            <a href="{% url 'ventas:caja_detalle' caja.id %}">#{{ caja.id }}</a>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {{ caja.fecha_apertura|date:"d/m/Y H:i" }}
+                        <div class="small text-muted">{{ caja.abierta_por.username }}</div>
+                    </td>
+                    <td>
+                        {% if caja.fecha_cierre %}
+                            {{ caja.fecha_cierre|date:"d/m/Y H:i" }}
+                            <div class="small text-muted">{{ caja.cerrada_por.username }}</div>
+                        {% else %}
+                            <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">{{ caja.monto_inicial|pesos }}</td>
+                    <td class="text-end">
+                        {% if caja.total_ventas != None %}
+                            {{ caja.total_ventas|pesos }}
+                            <div class="small text-muted">{{ caja.cantidad_ventas }} venta{{ caja.cantidad_ventas|pluralize }}</div>
+                        {% else %}<span class="text-muted">—</span>{% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if caja.efectivo_contado != None %}{{ caja.efectivo_contado|pesos }}{% else %}<span class="text-muted">—</span>{% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% with diferencia=caja.diferencia %}
+                        {% if diferencia == None %}
+                            <span class="text-muted">—</span>
+                        {% elif diferencia == 0 %}
+                            <span class="badge bg-success">Cuadra</span>
+                        {% elif diferencia > 0 %}
+                            <span class="badge bg-warning text-dark">Sobran {{ diferencia|pesos }}</span>
+                        {% else %}
+                            <span class="badge bg-danger">Faltan {{ diferencia|pesos|cut:"-" }}</span>
+                        {% endif %}
+                        {% endwith %}
+                    </td>
+                    <td class="text-end">
+                        {% if caja.efectivo_guardado != None %}{{ caja.efectivo_guardado|pesos }}{% else %}<span class="text-muted">—</span>{% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-muted">No hay cajas en estas fechas.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% include "inventario/_paginacion.html" %}
+{% endblock %}
