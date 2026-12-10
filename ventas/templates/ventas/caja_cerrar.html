@@ -111,7 +111,10 @@
 
             <div class="card mb-4">
                 <div class="card-body p-4">
-                    <h5 class="mb-3"><i class="bi bi-safe text-primary"></i> ¿Cuánto se guarda?</h5>
+                    <h5 class="mb-3">
+                        <i class="bi bi-safe text-primary"></i> ¿Se guarda efectivo?
+                        <small class="text-muted fw-normal">(opcional)</small>
+                    </h5>
 
                     <label class="form-label" for="efectivo-guardado">Efectivo que se saca de la caja</label>
                     <div class="input-group mb-1">
@@ -123,11 +126,15 @@
                                min="0"
                                step="1"
                                inputmode="numeric"
-                               value="{{ datos.efectivo_guardado }}"
-                               required>
+                               placeholder="0"
+                               value="{{ datos.efectivo_guardado }}">
+                        <button type="button" class="btn btn-outline-secondary" id="usar-sugerido">
+                            Guardar <span id="monto-sugerido">$0</span>
+                        </button>
                     </div>
                     <div class="form-text mb-3">
-                        Se sugiere guardar todo menos la caja inicial, para dejar el mismo sencillo.
+                        Si lo dejas vacío, todo el efectivo queda en la caja.
+                        El botón guarda todo menos la caja inicial, para dejar el mismo sencillo.
                     </div>
 
                     <div class="cierre-fila">
@@ -155,5 +162,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'ventas/js/caja.js' %}?v=2"></script>
+<script src="{% static 'ventas/js/caja.js' %}?v=3"></script>
 {% endblock %}

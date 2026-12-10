@@ -225,8 +225,12 @@ def cerrar_caja(caja_id, usuario, conteo, efectivo_contado, efectivo_guardado, o
         if caja.estado != "ABIERTA":
             raise ErrorCaja("Esta caja ya fue cerrada.")
 
-        if efectivo_guardado is None or efectivo_guardado < 0:
-            raise ErrorCaja("Indica cuánto efectivo se guarda (puede ser 0).")
+        # Opcional: si no se indica, todo el efectivo queda en la caja
+        if efectivo_guardado is None:
+            efectivo_guardado = Decimal("0")
+
+        if efectivo_guardado < 0:
+            raise ErrorCaja("El efectivo guardado no puede ser negativo.")
 
         if efectivo_guardado > efectivo_contado:
             raise ErrorCaja("No puedes guardar más efectivo del que contaste.")

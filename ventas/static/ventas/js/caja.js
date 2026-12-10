@@ -14,9 +14,9 @@
     var diferencia = document.getElementById("diferencia");
     var guardado = document.getElementById("efectivo-guardado");
     var quedaEnCaja = document.getElementById("queda-en-caja");
-
-    // Mientras no se escriba a mano, "guardado" se calcula solo
-    var guardadoEditado = guardado.value !== "";
+    var botonSugerido = document.getElementById("usar-sugerido");
+    var montoSugerido = document.getElementById("monto-sugerido");
+    var sugerido = 0;
 
     function pesos(numero) {
         var signo = numero < 0 ? "-" : "";
@@ -52,9 +52,10 @@
             diferencia.classList.add("text-danger");
         }
 
-        if (!guardadoEditado) {
-            guardado.value = Math.max(contado - inicial, 0);
-        }
+        // Sugerencia: guardar todo menos la caja inicial (no se aplica sola)
+        sugerido = Math.max(contado - inicial, 0);
+        montoSugerido.textContent = pesos(sugerido);
+        botonSugerido.disabled = sugerido === 0;
 
         guardado.max = contado;
         quedaEnCaja.textContent = pesos(contado - (parseInt(guardado.value, 10) || 0));
@@ -64,8 +65,10 @@
         entrada.addEventListener("input", actualizar);
     });
 
-    guardado.addEventListener("input", function () {
-        guardadoEditado = guardado.value !== "";
+    guardado.addEventListener("input", actualizar);
+
+    botonSugerido.addEventListener("click", function () {
+        guardado.value = sugerido;
         actualizar();
     });
 

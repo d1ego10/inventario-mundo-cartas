@@ -101,7 +101,11 @@ def cerrar_caja(request):
     if request.method == "POST":
         try:
             conteo, contado = servicio.leer_conteo(request.POST)
-            guardado = leer_monto(request.POST.get("efectivo_guardado", ""))
+            texto_guardado = request.POST.get("efectivo_guardado", "").strip()
+            guardado = leer_monto(texto_guardado) if texto_guardado else None
+
+            if texto_guardado and guardado is None:
+                raise servicio.ErrorCaja("El efectivo guardado no es un monto válido.")
             caja = servicio.cerrar_caja(
                 caja.id,
                 request.user,
